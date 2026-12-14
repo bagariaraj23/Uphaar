@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/uphaar_theme.dart';
+import '../widgets/festival_widgets.dart';
 import '../widgets/uphaar_logo.dart';
 
 class SplashScreen extends StatelessWidget {
@@ -11,7 +12,8 @@ class SplashScreen extends StatelessWidget {
     final p = UphaarPalette.of(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final isMinimal = p.preset == UphaarBrandPreset.minimal;
-    final isFestive = p.preset == UphaarBrandPreset.festive;
+    final isFestival = p.festivalId != null;
+    final isFestive = p.preset == UphaarBrandPreset.festive || isFestival;
 
     return Scaffold(
       backgroundColor: p.splashBg,
@@ -28,6 +30,7 @@ class SplashScreen extends StatelessWidget {
               ),
             ),
           ),
+          if (isFestival) const Positioned.fill(child: FestivalFx(count: 36)),
           SafeArea(
             child: Center(
               child: Padding(

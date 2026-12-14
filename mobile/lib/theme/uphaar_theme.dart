@@ -26,6 +26,8 @@ class UphaarPalette extends ThemeExtension<UphaarPalette> {
     required this.splashText,
     required this.splashMuted,
     required this.splashGlow,
+    this.festivalId,
+    this.effects = const [],
   });
 
   final UphaarBrandPreset preset;
@@ -49,6 +51,12 @@ class UphaarPalette extends ThemeExtension<UphaarPalette> {
   final Color splashText;
   final Color splashMuted;
   final Color splashGlow;
+
+  /// Set when the palette dresses the app for a festival (diwali, holi, ...). Null for the base looks.
+  final String? festivalId;
+
+  /// Decoration the festival asks for: snow, hearts, fireworks. Screens read this instead of checking a name.
+  final List<String> effects;
 
   static UphaarPalette of(BuildContext context) {
     return Theme.of(context).extension<UphaarPalette>() ?? editorial;
@@ -248,6 +256,8 @@ class UphaarPalette extends ThemeExtension<UphaarPalette> {
     Color? splashText,
     Color? splashMuted,
     Color? splashGlow,
+    String? festivalId,
+    List<String>? effects,
   }) {
     return UphaarPalette(
       preset: preset ?? this.preset,
@@ -271,6 +281,8 @@ class UphaarPalette extends ThemeExtension<UphaarPalette> {
       splashText: splashText ?? this.splashText,
       splashMuted: splashMuted ?? this.splashMuted,
       splashGlow: splashGlow ?? this.splashGlow,
+      festivalId: festivalId ?? this.festivalId,
+      effects: effects ?? this.effects,
     );
   }
 
@@ -299,6 +311,8 @@ class UphaarPalette extends ThemeExtension<UphaarPalette> {
       splashText: Color.lerp(splashText, other.splashText, t) ?? splashText,
       splashMuted: Color.lerp(splashMuted, other.splashMuted, t) ?? splashMuted,
       splashGlow: Color.lerp(splashGlow, other.splashGlow, t) ?? splashGlow,
+      festivalId: t < 0.5 ? festivalId : other.festivalId,
+      effects: t < 0.5 ? effects : other.effects,
     );
   }
 }
@@ -307,8 +321,18 @@ ThemeData buildUphaarTheme(
   UphaarBrandPreset preset,
   TargetPlatform platform, {
   Brightness brightness = Brightness.light,
+}) => buildUphaarThemeFor(
+  UphaarPalette.forPresetBrightness(preset, brightness),
+  platform,
+  brightness: brightness,
+);
+
+/// The whole theme from one palette: a base look, or a festival's.
+ThemeData buildUphaarThemeFor(
+  UphaarPalette p,
+  TargetPlatform platform, {
+  Brightness brightness = Brightness.light,
 }) {
-  final p = UphaarPalette.forPresetBrightness(preset, brightness);
   final scheme =
       ColorScheme.fromSeed(
         seedColor: p.primary,
