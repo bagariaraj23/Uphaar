@@ -10,8 +10,7 @@ export default async function NewOccasionPage({
 }: {
   searchParams: Promise<{ kind?: string; occasion?: string; for?: string }>;
 }) {
-  const viewer = await getViewer();
-  const query = await searchParams;
+  const [viewer, query] = await Promise.all([getViewer(), searchParams]);
   const params = new URLSearchParams();
   if (query.kind) params.set("kind", query.kind);
   if (query.occasion) params.set("occasion", query.occasion);

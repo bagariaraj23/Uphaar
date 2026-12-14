@@ -13,32 +13,33 @@ const MISSING = new Response(null, { status: 404 });
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
-  const viewer = await getViewer(request);
-  const item = await prisma.wishlistItem.findUnique({
-    where: { id },
-    select: {
-      status: true,
-      owner: { select: { id: true, listed: true } },
-      occasion: { select: { id: true, organizerId: true, honoreeId: true, code: true } },
-      image: { select: { bytes: true, type: true, publicId: true } },
-    },
-  });
+  const [viewer, item] = await Promise.all([
+    getViewer(request),
+    prisma.wishlistItem.findUnique({
+      where: { id },
+      select: {
+        status: true,
+        owner: { select: { id: true, listed: true } },
+        occasion: { select: { id: true, organizerId: true, honoreeId: true, code: true } },
+        image: { select: { bytes: true, type: true, publicId: true } },
+      },
+    }),
+  ]);
   const sniffed = item?.image?.bytes ? sniffImage(new Uint8Array(item.image.bytes)) : null;
   const viewerId = viewer?.id ?? null;
   const personal = Boolean(item && !item.occasion);
-  const profileVisible = Boolean(
-    personal &&
-      item?.owner &&
-      ((await profileVisibleTo(viewerId, item.owner)) || (await santaSees(viewerId, item.owner.id))),
-  );
-  const member = Boolean(
-    item?.occasion &&
-      viewerId &&
-      (await prisma.occasionMember.findUnique({
-        where: { occasionId_userId: { occasionId: item.occasion.id, userId: viewerId } },
-        select: { userId: true },
-      })),
-  );
+  const [profileOk, santaOk, memberRow] = await Promise.all([
+    personal && item?.owner ? profileVisibleTo(viewerId, item.owner) : Promise.resolve(false),
+    personal && item?.owner ? santaSees(viewerId, item.owner.id) : Promise.resolve(false),
+    item?.occasion && viewerId
+      ? prisma.occasionMember.findUnique({
+          where: { occasionId_userId: { occasionId: item.occasion.id, userId: viewerId } },
+          select: { userId: true },
+        })
+      : Promise.resolve(null),
+  ]);
+  const profileVisible = Boolean(personal && item?.owner && (profileOk || santaOk));
+  const member = Boolean(memberRow);
   const onOccasion = Boolean(
     viewerId &&
       item?.occasion &&

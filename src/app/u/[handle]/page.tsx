@@ -1,51 +1,68 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getViewer } from "@/lib/auth";
 import { birthdayLabel } from "@/lib/profile";
-import { publicImageUrl } from "@/lib/item-image";
+import { avatarImageUrl, publicImageUrl } from "@/lib/item-image";
 import { safeHttpUrl } from "@/lib/security";
 import { profileVisibleTo } from "@/lib/visibility";
 import { Shelf } from "@/components/shelf";
 import { Portrait } from "@/components/portrait";
+import { ProfileSkeleton } from "@/components/page-skeleton";
+import { timed } from "@/lib/timing";
 
-export default async function ProfilePage({ params }: { params: Promise<{ handle: string }> }) {
+export default function ProfilePage({ params }: { params: Promise<{ handle: string }> }) {
+  return (
+    <Suspense fallback={<ProfileSkeleton />}>
+      <ProfileContent params={params} />
+    </Suspense>
+  );
+}
+
+async function ProfileContent({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;
-  const viewer = await getViewer();
-  const user = await prisma.user.findUnique({
-    where: { handle },
-    select: {
-      id: true,
-      handle: true,
-      displayName: true,
-      bio: true,
-      likes: true,
-      dislikes: true,
-      sizes: true,
-      city: true,
-      giftNote: true,
-      birthdayDay: true,
-      birthdayMonth: true,
-      avatarType: true,
-      listed: true,
-      items: {
-        where: { occasionId: null, status: { not: "REMOVED" } },
-        orderBy: { createdAt: "desc" },
+  const [viewer, user] = await timed("profile.load", () =>
+    Promise.all([
+      getViewer(),
+      prisma.user.findUnique({
+        where: { handle },
         select: {
           id: true,
-          title: true,
-          url: true,
-          imageUrl: true,
-          imageType: true,
-          merchant: true,
-          note: true,
-          amountPaise: true,
-          status: true,
-          claims: { where: { status: "active" }, select: { claimerId: true }, take: 1 },
+          handle: true,
+          displayName: true,
+          bio: true,
+          likes: true,
+          dislikes: true,
+          sizes: true,
+          city: true,
+          giftNote: true,
+          birthdayDay: true,
+          birthdayMonth: true,
+          avatarType: true,
+          avatarPublicId: true,
+          listed: true,
+          items: {
+            where: { occasionId: null, status: { not: "REMOVED" } },
+            orderBy: { createdAt: "desc" },
+            select: {
+              id: true,
+              title: true,
+              url: true,
+              imageUrl: true,
+              imageType: true,
+              merchant: true,
+              note: true,
+              amountPaise: true,
+              status: true,
+              image: { select: { publicId: true } },
+              claims: { where: { status: "active" }, select: { claimerId: true }, take: 1 },
+            },
+          },
         },
-      },
-    },
-  });
+      }),
+    ]),
+  );
   if (!user || !(await profileVisibleTo(viewer?.id ?? null, user))) notFound();
   const isSelf = viewer?.id === user.id;
   const birthday = birthdayLabel(user.birthdayDay, user.birthdayMonth);
@@ -53,7 +70,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
   return (
     <main className="mx-auto max-w-3xl px-5 pb-20">
       <div className="flex items-end gap-5">
-        <Portrait name={user.displayName} src={user.avatarType ? `/api/users/${user.handle}/avatar` : ""} />
+        <Portrait name={user.displayName} src={avatarImageUrl(user)} />
         <div>
           <p className="kicker">{[user.city, birthday].filter(Boolean).join(" · ") || "Uphaar"}</p>
           <h1 className="mt-2 text-5xl md:text-6xl">{user.displayName}</h1>
@@ -92,7 +109,12 @@ export default async function ProfilePage({ params }: { params: Promise<{ handle
           id: item.id,
           title: item.title,
           url: safeHttpUrl(item.url) ?? "",
-          imageUrl: publicImageUrl(item),
+          imageUrl: publicImageUrl({
+            id: item.id,
+            imageType: item.imageType,
+            imageUrl: item.imageUrl,
+            imagePublicId: item.image?.publicId || undefined,
+          }),
           merchant: item.merchant,
           note: item.note,
           amountPaise: item.amountPaise,

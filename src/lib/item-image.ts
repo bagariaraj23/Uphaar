@@ -1,16 +1,40 @@
 import { prisma } from "@/lib/prisma";
 import { cacheDel } from "@/lib/cache";
-import { destroyPrivateImage, uploadPrivateImage } from "@/lib/cloudinary";
+import { destroyPrivateImage, signedImageUrl, uploadPrivateImage } from "@/lib/cloudinary";
 import { fetchPublicImage } from "@/lib/remote-image";
 import { safeHttpUrl } from "@/lib/security";
 
-export function publicImageUrl(item: { id: string; imageType: string; imageUrl: string }, occasionCode?: string) {
+/**
+ * URL the browser should load for a product photo.
+ * When the page has already authorised the viewer and Cloudinary holds the file,
+ * return a short-lived signed address so the app API hop (and its DB round trips) is skipped.
+ * Otherwise fall back to the gated /api/items/.../image route.
+ */
+export function publicImageUrl(
+  item: { id: string; imageType: string; imageUrl: string; imagePublicId?: string },
+  occasionCode?: string,
+) {
   if (item.imageType) {
+    if (item.imagePublicId) {
+      const remote = signedImageUrl(item.imagePublicId);
+      if (remote) return remote;
+    }
     const path = `/api/items/${item.id}/image`;
     if (!occasionCode) return path;
     return `${path}?code=${encodeURIComponent(occasionCode)}`;
   }
   return safeHttpUrl(item.imageUrl) ?? "";
+}
+
+/** Profile photo for a page that has already decided the viewer may see it. */
+export function avatarImageUrl(user: { handle: string; hasAvatar?: boolean; avatarType?: string; avatarPublicId?: string }) {
+  const hasAvatar = user.hasAvatar ?? Boolean(user.avatarType);
+  if (!hasAvatar) return "";
+  if (user.avatarPublicId) {
+    const remote = signedImageUrl(user.avatarPublicId);
+    if (remote) return remote;
+  }
+  return `/api/users/${user.handle}/avatar`;
 }
 
 /**

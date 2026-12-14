@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cloudinaryConfigured, mediaPublicId, signedImageUrl } from "./cloudinary";
+import { cloudinaryConfigured, deliverStoredImage, mediaPublicId, signedImageUrl } from "./cloudinary";
 
 const previous = {
   cloud: process.env.CLOUDINARY_CLOUD_NAME,
@@ -34,6 +34,24 @@ assert.ok(url.startsWith("https://res.cloudinary.com/uphaar-demo/image/authentic
 assert.ok(url.includes("Uphaar/items/item-1"));
 assert.equal(signedImageUrl("other/items/item-1"), "");
 assert.equal(signedImageUrl("Uphaar/items/item-1/extra"), "");
+
+const sharedRedirect = deliverStoredImage({
+  bytes: null,
+  type: "image/jpeg",
+  publicId: "Uphaar/items/item-1",
+  shared: true,
+});
+assert.equal(sharedRedirect?.status, 302);
+assert.equal(sharedRedirect?.headers.get("cache-control"), "private, max-age=300");
+assert.ok(sharedRedirect?.headers.get("location")?.includes("res.cloudinary.com"));
+
+const privateRedirect = deliverStoredImage({
+  bytes: null,
+  type: "image/jpeg",
+  publicId: "Uphaar/items/item-1",
+  shared: false,
+});
+assert.equal(privateRedirect?.headers.get("cache-control"), "private, max-age=60");
 
 restore();
 console.log("cloudinary checks passed");

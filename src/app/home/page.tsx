@@ -1,17 +1,30 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { EmptyHome } from "@/components/empty-home";
+import { ListsSkeleton } from "@/components/page-skeleton";
 import { prisma } from "@/lib/prisma";
 import { getViewer } from "@/lib/auth";
 import { listOccasionsFor } from "@/lib/occasions";
 import { formatInr, occasionLabel } from "@/lib/money";
+import { timed } from "@/lib/timing";
 
-export default async function YoursPage() {
+export default function YoursPage() {
+  return (
+    <Suspense fallback={<ListsSkeleton />}>
+      <HomeContent />
+    </Suspense>
+  );
+}
+
+async function HomeContent() {
   const viewer = await getViewer();
   const [occasions, shelfCount] = viewer
-    ? await Promise.all([
-        listOccasionsFor(viewer.id),
-        prisma.wishlistItem.count({ where: { ownerId: viewer.id, occasionId: null, status: { not: "REMOVED" } } }),
-      ])
+    ? await timed("home.data", () =>
+        Promise.all([
+          listOccasionsFor(viewer.id),
+          prisma.wishlistItem.count({ where: { ownerId: viewer.id, occasionId: null, status: { not: "REMOVED" } } }),
+        ]),
+      )
     : [[], 0];
   const pageIsThin = Boolean(viewer && !viewer.bio && !viewer.likes && !viewer.dislikes && !viewer.giftNote && shelfCount === 0);
 

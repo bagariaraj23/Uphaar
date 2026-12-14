@@ -45,6 +45,7 @@ export async function GET(request: Request, context: { params: Promise<{ handle:
           amountPaise: true,
           priceBand: true,
           status: true,
+          image: { select: { publicId: true } },
           claims: {
             where: { status: "active" },
             orderBy: { createdAt: "asc" },
@@ -66,7 +67,12 @@ export async function GET(request: Request, context: { params: Promise<{ handle:
       title: item.title,
       url: safeHttpUrl(item.url),
       note: item.note,
-      imageUrl: publicImageUrl(item),
+      imageUrl: publicImageUrl({
+        id: item.id,
+        imageType: item.imageType,
+        imageUrl: item.imageUrl,
+        imagePublicId: item.image?.publicId || undefined,
+      }),
       merchant: item.merchant,
       amountPaise: item.amountPaise,
       priceBand: item.priceBand,

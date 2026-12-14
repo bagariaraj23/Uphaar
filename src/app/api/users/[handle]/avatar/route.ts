@@ -6,12 +6,21 @@ import { santaMates } from "@/lib/santa";
 
 export async function GET(request: Request, context: { params: Promise<{ handle: string }> }) {
   const { handle } = await context.params;
-  const viewer = await getViewer(request);
-  const user = await prisma.user.findUnique({
-    where: { handle },
-    select: { id: true, listed: true, avatarBytes: true, avatarType: true, avatarPublicId: true },
-  });
-  if (!user?.avatarType || !(user.avatarBytes || user.avatarPublicId) || !((await profileVisibleTo(viewer?.id ?? null, user)) || (await santaMates(viewer?.id ?? null, user.id)))) {
+  const [viewer, user] = await Promise.all([
+    getViewer(request),
+    prisma.user.findUnique({
+      where: { handle },
+      select: { id: true, listed: true, avatarBytes: true, avatarType: true, avatarPublicId: true },
+    }),
+  ]);
+  if (!user?.avatarType || !(user.avatarBytes || user.avatarPublicId)) {
+    return new Response(null, { status: 404 });
+  }
+  const [visible, mate] = await Promise.all([
+    profileVisibleTo(viewer?.id ?? null, user),
+    santaMates(viewer?.id ?? null, user.id),
+  ]);
+  if (!visible && !mate) {
     return new Response(null, { status: 404 });
   }
   const delivered = deliverStoredImage({

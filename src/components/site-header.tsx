@@ -5,6 +5,7 @@ import { Portrait } from "@/components/portrait";
 import { FestivalDisc } from "@/components/festival-mark";
 import type { FestivalState } from "@/lib/festival-server";
 import { PLANNER } from "@/lib/festivals";
+import { avatarImageUrl } from "@/lib/item-image";
 
 export async function SiteHeader({ state }: { state: FestivalState }) {
   const viewer = await getViewer();
@@ -22,10 +23,11 @@ export async function SiteHeader({ state }: { state: FestivalState }) {
         <Link href="/home" className="py-1 text-muted-foreground hover:text-foreground">
           Yours
         </Link>
-        <Link href="/people" className="py-1 text-muted-foreground hover:text-foreground">
+        {/* People and New hit authenticated DB work; skip hover prefetch to avoid surprise load. */}
+        <Link href="/people" prefetch={false} className="py-1 text-muted-foreground hover:text-foreground">
           People
         </Link>
-        <Link href="/occasions/new" className="py-1 text-muted-foreground hover:text-foreground">
+        <Link href="/occasions/new" prefetch={false} className="py-1 text-muted-foreground hover:text-foreground">
           New
         </Link>
         {/* The centre of the app's bottom bar is the festival in season; out of season it is the Event Planner. The site mirrors that. */}
@@ -47,7 +49,7 @@ export async function SiteHeader({ state }: { state: FestivalState }) {
         )}
         {viewer ? (
           <Link href={`/u/${viewer.handle}`} className="inline-flex items-center gap-2 py-1 hover:text-foreground">
-            {viewer.hasAvatar && <Portrait small name={viewer.displayName} src={`/api/users/${viewer.handle}/avatar`} />}
+            {viewer.hasAvatar && <Portrait small name={viewer.displayName} src={avatarImageUrl(viewer)} />}
             {viewer.displayName.split(" ")[0]}
           </Link>
         ) : (

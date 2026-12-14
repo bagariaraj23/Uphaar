@@ -6,6 +6,7 @@ import { cache } from "react";
 import type { User } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ACCESS_MAX_AGE } from "@/lib/session-time";
+import { timed } from "@/lib/timing";
 
 const secretGlobals = globalThis as typeof globalThis & { __uphaarSecrets?: Record<string, string> };
 
@@ -41,6 +42,7 @@ export const publicUserSelect = {
   birthdayDay: true,
   birthdayMonth: true,
   avatarType: true,
+  avatarPublicId: true,
   listed: true,
   accountReady: true,
   emailVerified: true,
@@ -71,6 +73,8 @@ export type PublicUser = {
   birthdayDay: number | null;
   birthdayMonth: number | null;
   hasAvatar: boolean;
+  /** Cloudinary public id when the photo lives there; empty when bytes stay in the database. */
+  avatarPublicId: string;
   listed: boolean;
   accountReady: boolean;
   emailVerified: boolean;
@@ -92,6 +96,7 @@ export function toPublicUser(user: {
   birthdayDay: number | null;
   birthdayMonth: number | null;
   avatarType?: string;
+  avatarPublicId?: string;
   hasAvatar?: boolean;
   listed?: boolean;
   accountReady?: boolean;
@@ -115,6 +120,7 @@ export function toPublicUser(user: {
     birthdayDay: user.birthdayDay,
     birthdayMonth: user.birthdayMonth,
     hasAvatar: user.hasAvatar ?? Boolean(user.avatarType),
+    avatarPublicId: user.avatarPublicId ?? "",
     listed: user.listed ?? false,
     accountReady: user.accountReady ?? true,
     emailVerified: user.emailVerified ?? Boolean(user.googleSub),
@@ -232,10 +238,12 @@ async function userFromToken(token: string | undefined | null) {
   const key = `${payload.userId}:${payload.sv ?? 0}`;
   const remembered = viewerMemory.get(key);
   if (remembered && remembered.exp > Date.now()) return remembered.user;
-  const user = await prisma.user.findUnique({
-    where: { id: payload.userId },
-    select: userSelect,
-  });
+  const user = await timed("getViewer.db", () =>
+    prisma.user.findUnique({
+      where: { id: payload.userId },
+      select: userSelect,
+    }),
+  );
   if (!user || (payload.sv ?? 0) !== user.sessionVersion) {
     viewerMemory.delete(key);
     return null;
