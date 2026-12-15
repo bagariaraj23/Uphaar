@@ -7,9 +7,48 @@ flutter pub get
 flutter run -d chrome --dart-define=API_BASE_URL=http://127.0.0.1:3847
 ```
 
-A release build uses `https://uphaar.apps.grok.bot` unless `API_BASE_URL` is set. Create an account on the sign-in screen. It is the same account as the website.
+A release build uses `https://uphaar-nine.vercel.app` when you pass that as `API_BASE_URL` (the app binary default is still the older grok.bot host until you override it). Create an account on the sign-in screen. It is the same account as the website.
 
-## Phone builds
+## Local Android → Firebase (no Actions)
+
+When GitHub Actions is unavailable, build and upload from this machine:
+
+```bash
+# once per machine
+npm i -g firebase-tools
+firebase login   # or: export GOOGLE_APPLICATION_CREDENTIALS=/path/to/firebase-sa.json
+
+cd mobile
+# optional overrides; defaults already point at Vercel + the committed Firebase app id
+export MOBILE_API_BASE_URL=https://uphaar-nine.vercel.app
+export FIREBASE_RELEASE_NOTES="Uphaar local build $(date +%Y-%m-%d)"
+# export ANDROID_KEYSTORE_PATH=~/uphaar-upload.jks   # default
+# export ANDROID_KEY_ALIAS=uphaar                    # default
+# export FIREBASE_TESTER_GROUPS=uphaar-testers       # default (also: self-test)
+
+./scripts/distribute_android.sh
+```
+
+The script prompts for the keystore and key passwords, validates them, builds a signed release APK, verifies the signature when `apksigner` is available, then uploads to App Distribution.
+
+Build-only (no Firebase upload):
+
+```bash
+cd mobile
+export ANDROID_KEYSTORE_PATH=~/uphaar-upload.jks
+export ANDROID_KEY_ALIAS=uphaar
+read -s -p "store pass: " ANDROID_KEYSTORE_PASSWORD; echo
+read -s -p "key pass: " ANDROID_KEY_PASSWORD; echo
+export ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD
+flutter pub get
+flutter build apk --release \
+  --dart-define=API_BASE_URL=https://uphaar-nine.vercel.app \
+  --dart-define=WEB_BASE_URL=https://uphaar-nine.vercel.app \
+  --dart-define=GOOGLE_CLIENT_ID=655862847264-t4uv4e2fi8pmlcm1ev4isodhjtrst7ji.apps.googleusercontent.com
+# APK: build/app/outputs/flutter-apk/app-release.apk
+```
+
+## Phone builds (GitHub Actions)
 
 The package id is `app.uphaar.uphaar`. GitHub Actions workflow **Mobile distribution** builds on demand from the Actions tab. It does not run on every pull request.
 
@@ -18,7 +57,7 @@ Android goes to Firebase App Distribution. iOS goes to TestFlight. Until the sec
 ### Android, once
 
 1. The Firebase project is [uphaar-3f85b](https://console.firebase.google.com/project/uphaar-3f85b/overview). The Android app package is `app.uphaar.uphaar`. Put the downloaded `google-services.json` at `mobile/android/app/google-services.json`. That client file is safe to commit. Copy the App ID (`1:…:android:…`) for the distribution secret below.
-2. App Distribution: create a tester group named `testers` and add the people who should install the build.
+2. App Distribution: tester groups in this project are `uphaar-testers` (main) and `self-test`. The local script defaults to `uphaar-testers`.
 3. Google Cloud: a service account with the **Firebase App Distribution Admin** role. Download its JSON key.
 4. An upload keystore, kept private:
 
@@ -33,13 +72,13 @@ base64 -i uphaar-upload.jks | pbcopy
 | --- | --- |
 | `FIREBASE_SERVICE_ACCOUNT` | The service-account JSON, the whole file |
 | `FIREBASE_ANDROID_APP_ID` | The Firebase Android app id |
-| `FIREBASE_TESTER_GROUPS` | Optional. Defaults to `testers` |
+| `FIREBASE_TESTER_GROUPS` | Optional. Defaults to `uphaar-testers` (also `self-test`) |
 | `ANDROID_KEYSTORE_BASE64` | The keystore, base64 |
 | `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
 | `ANDROID_KEY_ALIAS` | `uphaar`, or the alias you chose |
 | `ANDROID_KEY_PASSWORD` | Key password |
 | `GOOGLE_CLIENT_ID` | The web OAuth client id from Firebase/Google Cloud, used by the app to request an ID token |
-| `MOBILE_API_BASE_URL` | Optional. Defaults to `https://uphaar.apps.grok.bot` |
+| `MOBILE_API_BASE_URL` | Optional. Defaults to `https://uphaar-nine.vercel.app` |
 
 6. For Google sign-in on a signed release, add that keystore’s SHA-1 in the Firebase Android app settings (and the matching OAuth client in Google Cloud). The app's `GOOGLE_CLIENT_ID` must be accepted by the production API: set it to the same web client ID as the API's `GOOGLE_CLIENT_ID`, or add it to the API's comma-separated `GOOGLE_ADDITIONAL_CLIENT_IDS`. If these differ, Google can return a token that the API rejects.
 

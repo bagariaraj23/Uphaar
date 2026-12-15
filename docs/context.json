@@ -41,7 +41,7 @@
             "auth": "JWT access cookie uphaar_access (15 min) + refresh cookie uphaar_refresh (30 days, hashed in jwt_refresh_tokens). Bearer accepted for the Flutter client. Google ID token verified server-side",
             "cache": "Two-tier: in-memory Map plus Upstash Redis REST when UPSTASH_REDIS_REST_* or REDIS_REST_* are set. Rate limits use @upstash/ratelimit with memory fallback",
             "media": "Profile and product photos: Cloudinary private assets in folder Uphaar when CLOUDINARY_* are set; otherwise bytes in Postgres. Authorised pages prefer short-lived signed Cloudinary URLs in the HTML; gated /api/.../avatar and /api/items/.../image remain as fallback with brief private redirect caching",
-            "payments": "UPHAAR_PAYMENTS_MODE env toggle (default p2p). p2p: gifter pays receiver UPI via upi:// deep link; organizer/honoree POST /api/contributions/[id]/confirm. razorpay: Orders + Checkout into merchant + verify/webhook. Chip-ins and Shagun. Settle closes envelope only — no Route/KYC payout"
+            "payments": "UPHAAR_PAYMENTS_MODE env toggle (default p2p). p2p: gifter pays receiver UPI via upi:// deep link; organizer/honoree POST /api/contributions/[id]/confirm. razorpay: Orders + Checkout into merchant + verify/webhook. Chip-ins and Shagun. Settle closes envelope only — no Route/KYC payout",
             "realtime": "None. No WebSocket server",
             "monitoring": "GET /api/health reports database, store (neon|cursor), payments, cache, media. Optional UPHAAR_TIMING=1 logs server step timings",
             "hostingNote": "Primary published app remains Grok Build (uphaar.apps.grok.bot). Also deployed on Vercel (uphaar-nine.vercel.app) with vercel.json regions [sin1] colocated with Neon aws-ap-southeast-1"
@@ -53,7 +53,7 @@
             "navigation": "GoRouter. AppShell bottom bar has 5 tabs: Lists, Create, centre festival button (or Event Planner out of season), People, You. Event, Santa, planner, create and list screens sit outside the shell. Shared links /s/:code redirect to /santa/:code; signed-out visitors go to /login?next=... and return after sign-in (safe next paths only).",
             "network": "Dio with access Bearer, single-flight refresh on 401, secure storage on phones and shared_preferences on web",
             "googleSignIn": "google_sign_in with serverClientId = GOOGLE_CLIENT_ID (web client). Sends only idToken to POST /api/auth/google",
-            "distribution": "Android APK to Firebase App Distribution (project uphaar-3f85b) through .github/workflows/mobile-distribute.yml or mobile/scripts/distribute_android.sh; iOS to TestFlight when Apple secrets exist",
+            "distribution": "Android APK to Firebase App Distribution (project uphaar-3f85b) through .github/workflows/mobile-distribute.yml or mobile/scripts/distribute_android.sh; iOS to TestFlight when Apple secrets exist. Local script defaults API to https://uphaar-nine.vercel.app and groups to uphaar-testers (also self-test). Verified 2026-12-15: release 1.0.0 (2) uploaded locally; inviting nonexistent group alias testers 404s.",
             "androidReleaseSigning": {
                 "gradleEnv": [
                     "ANDROID_KEYSTORE_PATH",
@@ -84,9 +84,9 @@
                 "optionalEnvironment": [
                     "ANDROID_KEYSTORE_PATH (defaults to ~/uphaar-upload.jks)",
                     "ANDROID_KEY_ALIAS (defaults to uphaar)",
-                    "FIREBASE_TESTER_GROUPS (defaults to testers)",
+                    "FIREBASE_TESTER_GROUPS (defaults to uphaar-testers; also self-test)",
                     "FIREBASE_RELEASE_NOTES",
-                    "MOBILE_API_BASE_URL (defaults to https://uphaar.apps.grok.bot)",
+                    "MOBILE_API_BASE_URL (defaults to https://uphaar-nine.vercel.app in distribute_android.sh)",
                     "GOOGLE_APPLICATION_CREDENTIALS (service-account JSON path; otherwise Firebase CLI login)"
                 ],
                 "authentication": "Install firebase-tools and run firebase login, or point GOOGLE_APPLICATION_CREDENTIALS to a service-account JSON kept outside the repository.",
@@ -574,7 +574,7 @@
                 "packageName": "app.uphaar.uphaar",
                 "mobilesdkAppId": "1:655862847264:android:df17d4f7faaf574537e945",
                 "configFile": "mobile/android/app/google-services.json",
-                "notes": "SHA-1/SHA-256 fingerprints required before oauth_client entries appear; App Distribution tester group testers"
+                "notes": "SHA-1/SHA-256 fingerprints required before oauth_client entries appear; App Distribution groups: uphaar-testers, self-test"
             }
         }
     },
@@ -655,7 +655,7 @@
         "distributionSecrets": [
             "FIREBASE_SERVICE_ACCOUNT",
             "FIREBASE_ANDROID_APP_ID",
-            "FIREBASE_TESTER_GROUPS (optional, default testers)",
+            "FIREBASE_TESTER_GROUPS (optional, default uphaar-testers)",
             "ANDROID_KEYSTORE_BASE64 and passwords/alias for a signed GitHub Actions release (workflow falls back to debug if no keystore; local script refuses unsigned releases)",
             "APPLE_* and APP_STORE_CONNECT_* for TestFlight",
             "GOOGLE_CLIENT_ID",
