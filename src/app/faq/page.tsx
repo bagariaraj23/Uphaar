@@ -35,7 +35,7 @@ const questions = [
   },
   {
     title: "What is Shagun?",
-    body: "An optional cash blessing on someone’s page when they turn Accept Shagun on. Friends can send ₹501, ₹1,101, ₹2,101, or another whole-rupee amount through Razorpay. Uphaar holds the envelope until the receiver closes it. Closing is a record on Uphaar — it is not an automatic bank or UPI payout. Named Shagun shows the receiver who sent what; anonymous Shagun shows only the total. Gift lists can offer “Or send Shagun” when the receiver has it on.",
+    body: "An optional cash blessing on someone’s page when they turn Accept Shagun on and add a UPI id. Friends pick an amount (₹501, ₹1,101, ₹2,101, or another whole-rupee amount) and pay that UPI in GPay or PhonePe. Uphaar cannot see the bank transfer — the receiver (or list organizer) confirms when the money arrives, which updates the pot. Closing the envelope only stops new blessings; it does not move money. Named Shagun shows who sent what; anonymous shows only the total. Gift lists can offer “Or send Shagun” when it is on. (Razorpay Checkout into Uphaar is an optional server mode, off by default.)",
   },
   {
     title: "What is Secret Santa?",

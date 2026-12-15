@@ -4,7 +4,9 @@ import { publicCode, privacyCopy } from "@/lib/occasions";
 import { AuthorizationError, NotFoundError, ValidationError } from "@/lib/errors";
 import { cleanText } from "@/lib/security";
 import { startContribution } from "@/lib/payments";
+import { paymentsMode } from "@/lib/payments-mode";
 import { formatInr } from "@/lib/money";
+import { assertUpiId } from "@/lib/upi";
 
 /** Auspicious default chips for a cash blessing. */
 export const SHAGUN_SUGGESTED_PAISE = [50_100, 110_100, 210_100];
@@ -97,6 +99,7 @@ export async function setShagunSettings(
       shagunPrivacy: true,
       shagunNote: true,
       acceptsShagun: true,
+      upiId: true,
     },
   });
   if (!current) throw new NotFoundError("Sign in again.");
@@ -105,6 +108,10 @@ export async function setShagunSettings(
   const nextNote = note ?? current.shagunNote;
 
   if (input.acceptsShagun) {
+    if (paymentsMode() === "p2p" && !current.upiId) {
+      throw new ValidationError("Add your UPI id before accepting Shagun. Friends pay you directly in GPay or PhonePe.");
+    }
+    if (paymentsMode() === "p2p" && current.upiId) assertUpiId(current.upiId);
     const occasionId = await ensureShagunOccasion({
       ...current,
       shagunPrivacy: nextPrivacy,
@@ -153,6 +160,7 @@ export async function shagunForProfile(
     shagunNote: string;
     shagunPrivacy: PotPrivacy;
     shagunOccasionId: string | null;
+    upiId?: string;
   },
   viewerId: string | null,
 ) {
@@ -175,18 +183,33 @@ export async function shagunForProfile(
     return { accepts: false as const };
   }
 
-  const paid = await prisma.contribution.findMany({
-    where: { occasionId: occasion.id, status: "paid" },
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      amountPaise: true,
-      note: true,
-      createdAt: true,
-      contributorId: true,
-      contributor: { select: { displayName: true, handle: true } },
-    },
-  });
+  const [paid, pending] = await Promise.all([
+    prisma.contribution.findMany({
+      where: { occasionId: occasion.id, status: "paid" },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        amountPaise: true,
+        note: true,
+        createdAt: true,
+        contributorId: true,
+        contributor: { select: { displayName: true, handle: true } },
+      },
+    }),
+    viewerId === owner.id
+      ? prisma.contribution.findMany({
+          where: { occasionId: occasion.id, status: "pending", provider: "upi_p2p" },
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            amountPaise: true,
+            note: true,
+            createdAt: true,
+            contributor: { select: { displayName: true, handle: true } },
+          },
+        })
+      : Promise.resolve([]),
+  ]);
   const totalPaise = paid.reduce((sum, row) => sum + row.amountPaise, 0);
   const isSelf = viewerId === owner.id;
   const named = occasion.potPrivacy === "NAMED";
@@ -203,6 +226,8 @@ export async function shagunForProfile(
     open: occasion.status === "OPEN",
     isSelf,
     canSend: Boolean(viewerId && viewerId !== owner.id),
+    hasUpi: Boolean(owner.upiId),
+    paymentsMode: paymentsMode(),
     myContributions: viewerId
       ? paid
           .filter((row) => row.contributorId === viewerId)
@@ -212,6 +237,15 @@ export async function shagunForProfile(
             note: row.note,
             createdAt: row.createdAt.toISOString(),
           }))
+      : [],
+    pendingConfirm: isSelf
+      ? pending.map((row) => ({
+          id: row.id,
+          amountPaise: row.amountPaise,
+          note: row.note,
+          createdAt: row.createdAt.toISOString(),
+          from: { displayName: row.contributor.displayName, handle: row.contributor.handle },
+        }))
       : [],
     received:
       isSelf
@@ -249,6 +283,7 @@ export async function startShagun(input: {
       shagunNote: true,
       shagunPrivacy: true,
       shagunOccasionId: true,
+      upiId: true,
     },
   });
   if (!owner?.acceptsShagun) throw new NotFoundError("They are not accepting Shagun right now.");
@@ -266,6 +301,9 @@ export async function startShagun(input: {
     amountPaise: input.amountPaise,
     note: cleanText(input.note, 180),
     itemId: null,
+    payee: owner.upiId
+      ? { upiId: owner.upiId, displayName: owner.displayName }
+      : undefined,
   });
 }
 

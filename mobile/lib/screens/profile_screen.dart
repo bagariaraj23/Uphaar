@@ -43,6 +43,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   late final TextEditingController _sizes;
   late final TextEditingController _giftNote;
   late final TextEditingController _shagunNote;
+  late final TextEditingController _upiId;
 
   int? _birthdayMonth;
   int? _birthdayDay;
@@ -69,6 +70,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _sizes = TextEditingController(text: user['sizes'] as String? ?? '');
     _giftNote = TextEditingController(text: user['giftNote'] as String? ?? '');
     _shagunNote = TextEditingController(text: user['shagunNote'] as String? ?? '');
+    _upiId = TextEditingController(text: user['upiId'] as String? ?? '');
     _birthdayMonth = user['birthdayMonth'] as int?;
     _birthdayDay = user['birthdayDay'] as int?;
     _listed = user['listed'] == true;
@@ -87,6 +89,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _sizes.dispose();
     _giftNote.dispose();
     _shagunNote.dispose();
+    _upiId.dispose();
     super.dispose();
   }
 
@@ -139,6 +142,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _sizes.text = user['sizes'] as String? ?? '';
     _giftNote.text = user['giftNote'] as String? ?? '';
     _shagunNote.text = user['shagunNote'] as String? ?? '';
+    _upiId.text = user['upiId'] as String? ?? '';
     _birthdayMonth = user['birthdayMonth'] as int?;
     _birthdayDay = user['birthdayDay'] as int?;
     _listed = user['listed'] == true;
@@ -176,6 +180,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           'acceptsShagun': _acceptsShagun,
           'shagunNote': _shagunNote.text.trim(),
           'shagunPrivacy': _shagunPrivacy,
+          'upiId': _upiId.text.trim(),
         },
       );
       if (response.data is Map && (response.data as Map)['user'] is Map) {
@@ -202,7 +207,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Close Shagun envelope?'),
         content: const Text(
-          'New blessings will stop. This records a close on Uphaar — it does not pay out to a bank.',
+          'New blessings will stop. This only closes the envelope on Uphaar — it does not pay out to your bank or UPI.',
         ),
         actions: [
           TextButton(
@@ -640,6 +645,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onChanged: (v) => setState(() => _listed = v),
               ),
               const SizedBox(height: 8),
+              TextField(
+                controller: _upiId,
+                decoration: const InputDecoration(
+                  labelText: 'UPI id',
+                  hintText: 'name@oksbi',
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Friends pay this id in GPay or PhonePe. Required to accept Shagun in P2P mode.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 8),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text(
@@ -647,7 +665,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                 ),
                 subtitle: Text(
-                  'Friends can send a cash blessing. Closing the envelope is not a bank payout.',
+                  'Friends pay your UPI; you confirm when it arrives. Closing is not a bank payout.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 value: _acceptsShagun,

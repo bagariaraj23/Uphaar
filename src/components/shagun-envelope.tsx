@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { UpiPayPanel, type UpiPayStart } from "@/components/upi-pay-panel";
 import { api } from "@/lib/client";
 import { formatInr } from "@/lib/money";
+import { openRazorpayCheckout, type RazorpayOrderStart } from "@/lib/razorpay-checkout";
 
 export type ShagunView = {
   accepts: boolean;
@@ -21,7 +23,16 @@ export type ShagunView = {
   open?: boolean;
   isSelf?: boolean;
   canSend?: boolean;
+  hasUpi?: boolean;
+  paymentsMode?: "p2p" | "razorpay";
   myContributions?: { id: string; amountPaise: number; note: string; createdAt: string }[];
+  pendingConfirm?: {
+    id: string;
+    amountPaise: number;
+    note: string;
+    createdAt: string;
+    from: { displayName: string; handle: string };
+  }[];
   received?: {
     totalPaise: number;
     count: number;
@@ -30,56 +41,7 @@ export type ShagunView = {
   } | null;
 };
 
-type PayStart = {
-  keyId?: string;
-  orderId?: string;
-  amountPaise: number;
-  contributionId: string;
-};
-
-async function loadRazorpay() {
-  if ((window as unknown as { Razorpay?: unknown }).Razorpay) return;
-  await new Promise<void>((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error("Could not load Razorpay."));
-    document.body.appendChild(script);
-  });
-}
-
-async function openRazorpay(started: PayStart) {
-  await loadRazorpay();
-  if (!started.keyId || !started.orderId) throw new Error("Payments are not connected yet.");
-  const Razorpay = (window as unknown as { Razorpay: new (options: unknown) => { open: () => void } }).Razorpay;
-  await new Promise<void>((resolve, reject) => {
-    const checkout = new Razorpay({
-      key: started.keyId,
-      amount: started.amountPaise,
-      currency: "INR",
-      name: "Uphaar",
-      description: "Shagun",
-      order_id: started.orderId,
-      handler: async (response: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
-        try {
-          await api("/api/payments/razorpay/verify", {
-            method: "POST",
-            body: JSON.stringify({
-              orderId: response.razorpay_order_id,
-              paymentId: response.razorpay_payment_id,
-              signature: response.razorpay_signature,
-            }),
-          });
-          resolve();
-        } catch (err) {
-          reject(err);
-        }
-      },
-      modal: { ondismiss: () => reject(new Error("Payment cancelled.")) },
-    });
-    checkout.open();
-  });
-}
+type PayStart = RazorpayOrderStart | UpiPayStart;
 
 export function ShagunEnvelope({
   handle,
@@ -101,8 +63,10 @@ export function ShagunEnvelope({
   const [settleNote, setSettleNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [upiStarted, setUpiStarted] = useState<UpiPayStart | null>(null);
   const first = displayName.split(" ")[0] || displayName;
   const anonymous = shagun.privacy === "ANONYMOUS";
+  const p2p = (shagun.paymentsMode ?? "p2p") === "p2p";
 
   if (!shagun.accepts) return null;
 
@@ -116,12 +80,29 @@ export function ShagunEnvelope({
         method: "POST",
         body: JSON.stringify({ handle, amountRupees: rupees, note }),
       });
-      await openRazorpay(started);
+      if (started.mode === "upi_p2p") {
+        setUpiStarted(started);
+        return;
+      }
+      await openRazorpayCheckout(started, { description: "Shagun" });
       setOpen(false);
       setNote("");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "That did not go through.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirmPending(id: string) {
+    setBusy(true);
+    setError("");
+    try {
+      await api(`/api/contributions/${id}/confirm`, { method: "POST", body: "{}" });
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not confirm.");
     } finally {
       setBusy(false);
     }
@@ -154,6 +135,9 @@ export function ShagunEnvelope({
         {anonymous
           ? "Anonymous envelope. They will not see who sent it, or how much each person sent."
           : "Named envelope. They will see your name and amount. Other gifters will not."}
+        {p2p
+          ? " Friends pay your UPI directly; you confirm when it arrives."
+          : " Paid through Razorpay into Uphaar until payout exists."}
       </p>
       {(shagun.count ?? 0) > 0 && (
         <p className="mt-3 text-sm">
@@ -165,6 +149,25 @@ export function ShagunEnvelope({
 
       {shagun.isSelf ? (
         <div className="mt-4 space-y-3">
+          {(shagun.pendingConfirm?.length ?? 0) > 0 && (
+            <div className="space-y-2 rounded-xl border border-border p-3">
+              <p className="text-sm font-medium">Waiting for you to confirm</p>
+              <p className="text-xs text-muted-foreground">Mark received only after you see the credit in your UPI app.</p>
+              {shagun.pendingConfirm!.map((row) => (
+                <div key={row.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border py-2 text-sm">
+                  <span>
+                    <span className="font-medium">{row.from.displayName}</span>
+                    {" · "}
+                    {formatInr(row.amountPaise)}
+                    {row.note ? ` · ${row.note}` : ""}
+                  </span>
+                  <Button type="button" className="h-8" disabled={busy} onClick={() => void confirmPending(row.id)}>
+                    Confirm received
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
           {shagun.received?.anonymous ? (
             <p className="text-sm text-muted-foreground">Anonymous Shagun stays without names. You only see the total.</p>
           ) : (
@@ -179,12 +182,13 @@ export function ShagunEnvelope({
               ))}
             </ul>
           )}
+          {error && <p className="text-sm text-destructive">{error}</p>}
           <Button type="button" variant="outline" className="h-10" onClick={() => setSettleOpen(true)}>
             Close envelope for now
           </Button>
         </div>
       ) : shagun.canSend ? (
-        <Button type="button" className="mt-4 h-10" onClick={() => setOpen(true)}>
+        <Button type="button" className="mt-4 h-10" onClick={() => { setUpiStarted(null); setOpen(true); }}>
           Send Shagun
         </Button>
       ) : !signedIn ? (
@@ -210,41 +214,63 @@ export function ShagunEnvelope({
         </div>
       )}
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setUpiStarted(null);
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Send Shagun</DialogTitle>
             <DialogDescription>{shagun.privacyCopy?.gifterLine ?? `A cash blessing for ${first}.`}</DialogDescription>
           </DialogHeader>
-          <div className={`banner ${anonymous ? "banner-anonymous" : "banner-named"}`}>
-            <p className="text-sm leading-6">
-              {anonymous
-                ? "Anonymous. Pay whatever you like. They will not see that it was you."
-                : "They will see your name and this amount. Other people will not."}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {defaults.map((paise) => (
-              <Button key={paise} type="button" variant="outline" className="h-8" onClick={() => setAmount(String(paise / 100))}>
-                {formatInr(paise)}
+          {upiStarted ? (
+            <UpiPayPanel
+              started={upiStarted}
+              onDone={() => {
+                setOpen(false);
+                setUpiStarted(null);
+                setNote("");
+                router.refresh();
+              }}
+            />
+          ) : (
+            <>
+              <div className={`banner ${anonymous ? "banner-anonymous" : "banner-named"}`}>
+                <p className="text-sm leading-6">
+                  {anonymous
+                    ? "Anonymous. Pay whatever you like. They will not see that it was you."
+                    : "They will see your name and this amount. Other people will not."}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {defaults.map((paise) => (
+                  <Button key={paise} type="button" variant="outline" className="h-8" onClick={() => setAmount(String(paise / 100))}>
+                    {formatInr(paise)}
+                  </Button>
+                ))}
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="shagun-amount">Amount in rupees</Label>
+                <Input id="shagun-amount" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} className="h-10" />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="shagun-note">Note, optional</Label>
+                <Input id="shagun-note" value={note} onChange={(event) => setNote(event.target.value)} className="h-10" placeholder="With love" />
+              </div>
+              {error && <p className="text-sm text-destructive">{error}</p>}
+              <Button className="h-10" disabled={busy} onClick={() => void send()}>
+                {busy ? "Opening…" : p2p ? `Pay ${amount ? `₹${amount}` : ""} on UPI` : `Send ${amount ? `₹${amount}` : "Shagun"}`}
               </Button>
-            ))}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="shagun-amount">Amount in rupees</Label>
-            <Input id="shagun-amount" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} className="h-10" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="shagun-note">Note, optional</Label>
-            <Input id="shagun-note" value={note} onChange={(event) => setNote(event.target.value)} className="h-10" placeholder="With love" />
-          </div>
-          {error && <p className="text-sm text-destructive">{error}</p>}
-          <Button className="h-10" disabled={busy} onClick={() => void send()}>
-            {busy ? "Opening…" : `Send ${amount ? `₹${amount}` : "Shagun"}`}
-          </Button>
-          <p className="text-xs text-muted-foreground">
-            Shagun counts only after Razorpay confirms it. Uphaar holds the envelope until {first} closes it — it is not an automatic bank transfer.
-          </p>
+              <p className="text-xs text-muted-foreground">
+                {p2p
+                  ? "Opens your UPI app to pay them directly. The pot updates after they confirm the credit — Uphaar does not see the bank transfer."
+                  : "Paid through Razorpay Checkout into Uphaar’s merchant account."}
+              </p>
+            </>
+          )}
         </DialogContent>
       </Dialog>
 
@@ -253,11 +279,11 @@ export function ShagunEnvelope({
           <DialogHeader>
             <DialogTitle>Close Shagun for now</DialogTitle>
             <DialogDescription>
-              New blessings stop. The total stays on your page history. You can turn Accept Shagun on again later.
+              New blessings stop. This only closes the envelope on Uphaar. You can turn Accept Shagun on again later.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
-            <Label htmlFor="settle-note">Where it went, optional</Label>
+            <Label htmlFor="settle-note">Note, optional</Label>
             <Input id="settle-note" value={settleNote} onChange={(event) => setSettleNote(event.target.value)} className="h-10" placeholder="Used for the ceremony" />
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}

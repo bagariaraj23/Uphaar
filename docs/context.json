@@ -41,7 +41,7 @@
             "auth": "JWT access cookie uphaar_access (15 min) + refresh cookie uphaar_refresh (30 days, hashed in jwt_refresh_tokens). Bearer accepted for the Flutter client. Google ID token verified server-side",
             "cache": "Two-tier: in-memory Map plus Upstash Redis REST when UPSTASH_REDIS_REST_* or REDIS_REST_* are set. Rate limits use @upstash/ratelimit with memory fallback",
             "media": "Profile and product photos: Cloudinary private assets in folder Uphaar when CLOUDINARY_* are set; otherwise bytes in Postgres. Authorised pages prefer short-lived signed Cloudinary URLs in the HTML; gated /api/.../avatar and /api/items/.../image remain as fallback with brief private redirect caching",
-            "payments": "Razorpay orders + Checkout + webhook signature. Chip-ins and Shagun stay pending until verified. Shagun is an opt-in standing SHAGUN occasion per person (envelope); settle closes it — no bank/UPI payout yet",
+            "payments": "UPHAAR_PAYMENTS_MODE env toggle (default p2p). p2p: gifter pays receiver UPI via upi:// deep link; organizer/honoree POST /api/contributions/[id]/confirm. razorpay: Orders + Checkout into merchant + verify/webhook. Chip-ins and Shagun. Settle closes envelope only — no Route/KYC payout"
             "realtime": "None. No WebSocket server",
             "monitoring": "GET /api/health reports database, store (neon|cursor), payments, cache, media. Optional UPHAAR_TIMING=1 logs server step timings",
             "hostingNote": "Primary published app remains Grok Build (uphaar.apps.grok.bot). Also deployed on Vercel (uphaar-nine.vercel.app) with vercel.json regions [sin1] colocated with Neon aws-ap-southeast-1"

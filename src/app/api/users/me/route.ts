@@ -7,6 +7,7 @@ import { cleanText, safeHttpUrl } from "@/lib/security";
 import { birthdayFields } from "@/lib/profile";
 import { listOccasionsFor } from "@/lib/occasions";
 import { setShagunSettings, shagunForProfile } from "@/lib/shagun";
+import { cleanUpiId } from "@/lib/upi";
 
 const patchSchema = z.object({
   displayName: z.string().trim().min(2).max(60).optional(),
@@ -22,6 +23,7 @@ const patchSchema = z.object({
   acceptsShagun: z.boolean().optional(),
   shagunNote: z.string().max(280).optional(),
   shagunPrivacy: z.enum(["NAMED", "ANONYMOUS"]).optional(),
+  upiId: z.string().max(320).optional(),
 });
 
 export async function GET(request: Request) {
@@ -37,6 +39,7 @@ export async function GET(request: Request) {
       shagunNote: true,
       shagunPrivacy: true,
       shagunOccasionId: true,
+      upiId: true,
     },
   });
   const [occasions, wishes, shagun] = await Promise.all([
@@ -73,6 +76,15 @@ export async function PATCH(request: Request) {
     }
   }
   try {
+    let upiId: string | undefined;
+    if (parsed.data.upiId !== undefined) {
+      upiId = cleanUpiId(parsed.data.upiId);
+    }
+    // Persist UPI before Shagun opt-in so p2p mode can require it.
+    if (upiId !== undefined) {
+      await prisma.user.update({ where: { id: viewer.id }, data: { upiId } });
+      forgetViewer(viewer.id);
+    }
     if (
       parsed.data.acceptsShagun !== undefined ||
       parsed.data.shagunNote !== undefined ||

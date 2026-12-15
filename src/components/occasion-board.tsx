@@ -13,6 +13,8 @@ import { Portrait } from "@/components/portrait";
 import { api } from "@/lib/client";
 import { ProductPicture, uploadItemPhoto, useLocalPhoto } from "@/components/product-picture";
 import { BANDS, formatInr, occasionLabel } from "@/lib/money";
+import { UpiPayPanel, type UpiPayStart } from "@/components/upi-pay-panel";
+import { openRazorpayCheckout, type RazorpayOrderStart } from "@/lib/razorpay-checkout";
 import { shopPreviewHint } from "@/lib/shop-copy";
 
 type Person = { displayName: string; handle: string };
@@ -78,6 +80,8 @@ type View = {
   items: Item[];
   breakdown: { id: string; amountPaise: number; note: string; itemTitle: string | null; contributor: Person }[] | null;
   myContributions: { id: string; amountPaise: number; note: string; itemTitle: string | null }[];
+  pendingConfirm?: { id: string; amountPaise: number; note: string; contributor: Person }[];
+  canConfirmPay?: boolean;
   signedIn: boolean;
 };
 
@@ -97,6 +101,7 @@ export function OccasionBoard({ view }: { view: View }) {
   const [pullNote, setPullNote] = useState("");
   const [settleNote, setSettleNote] = useState("");
   const [freshInvite, setFreshInvite] = useState("");
+  const [upiStarted, setUpiStarted] = useState<UpiPayStart | null>(null);
 
   useEffect(() => {
     if (!view.isHonoree) return;
@@ -131,13 +136,7 @@ export function OccasionBoard({ view }: { view: View }) {
       return;
     }
     await run(async () => {
-      const started = await api<{
-        mode: "razorpay";
-        contributionId: string;
-        amountPaise: number;
-        keyId?: string;
-        orderId?: string;
-      }>("/api/contributions", {
+      const started = await api<RazorpayOrderStart | UpiPayStart>("/api/contributions", {
         method: "POST",
         body: JSON.stringify({
           code: view.occasion.code,
@@ -146,8 +145,13 @@ export function OccasionBoard({ view }: { view: View }) {
           itemId: goalId || null,
         }),
       });
-      await openRazorpay(started);
+      if (started.mode === "upi_p2p") {
+        setUpiStarted(started);
+        return;
+      }
+      await openRazorpayCheckout(started, { description: "Chip-in" });
       setChipOpen(false);
+      setUpiStarted(null);
     });
   }
 
@@ -349,17 +353,50 @@ export function OccasionBoard({ view }: { view: View }) {
             )}
           </section>
         )}
+        {(view.canConfirmPay || view.isHonoree || view.isOrganizer) && (view.pendingConfirm?.length ?? 0) > 0 && (
+          <section>
+            <p className="kicker">UPI waiting</p>
+            <h2 className="mt-1 text-3xl">Confirm received</h2>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              Someone opened a UPI payment toward this pot. Mark it only after you see the credit in your UPI app — Uphaar cannot verify the transfer.
+            </p>
+            <ul className="mt-3 space-y-2">
+              {view.pendingConfirm!.map((row) => (
+                <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-3 text-sm">
+                  <span>
+                    <span className="font-medium">{row.contributor.displayName}</span>
+                    {" · "}
+                    {formatInr(row.amountPaise)}
+                    {row.note ? ` · ${row.note}` : ""}
+                  </span>
+                  <Button
+                    type="button"
+                    className="h-8"
+                    disabled={busy}
+                    onClick={() =>
+                      run(async () => {
+                        await api(`/api/contributions/${row.id}/confirm`, { method: "POST", body: "{}" });
+                      })
+                    }
+                  >
+                    Confirm received
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {view.isOrganizer && (
           <section>
             <p className="kicker">When the occasion is over</p>
             <h2 className="mt-1 text-3xl">Close the list</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Closing stops new gifts and new payments. The products stay on the page.
+              Closing stops new gifts and new payments. The products stay on the page. Chip-ins already paid stay in Uphaar&apos;s Razorpay merchant balance — closing the list does not pay out to a bank or UPI.
               {anonymous ? " The pot is anonymous, so you still only see the total." : " You still only see the pot total. The receiver sees who paid, if you chose that."}
             </p>
             {view.occasion.status === "OPEN" && (
               <div className="mt-3 space-y-2">
-                <Textarea value={settleNote} onChange={(event) => setSettleNote(event.target.value)} placeholder="Optional note, such as where the money went" />
+                <Textarea value={settleNote} onChange={(event) => setSettleNote(event.target.value)} placeholder="Optional note for the record" />
                 <Button
                   variant="outline"
                   className="h-10"
@@ -391,43 +428,64 @@ export function OccasionBoard({ view }: { view: View }) {
       </aside>
       )}
 
-      <Dialog open={chipOpen} onOpenChange={setChipOpen}>
+      <Dialog
+        open={chipOpen}
+        onOpenChange={(next) => {
+          setChipOpen(next);
+          if (!next) setUpiStarted(null);
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Chip in</DialogTitle>
             <DialogDescription>{anonymous ? view.privacy.body : view.privacy.gifterLine}</DialogDescription>
           </DialogHeader>
-          <div className={`banner ${anonymous ? "banner-anonymous" : "banner-named"}`}>
-            <p className="text-sm leading-6">{anonymous ? "Anonymous pot. Pay whatever you like. Nobody sees that it was you." : "The receiver will see your name and this amount. Other gifters will not."}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {view.occasion.suggestedPaise.map((paise) => (
-              <Button key={paise} type="button" variant="outline" className="h-8" onClick={() => setAmount(String(paise / 100))}>
-                {formatInr(paise)}
-              </Button>
-            ))}
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="amount">Amount in rupees</Label>
-            <Input id="amount" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} className="h-10" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="note">Note, optional</Label>
-            <Input id="note" value={note} onChange={(event) => setNote(event.target.value)} className="h-10" />
-          </div>
-          {goals.length > 0 && (
-            <div className="space-y-1.5">
-              <Label htmlFor="goal">Put it toward</Label>
-              <select id="goal" className="h-10 w-full rounded-lg border bg-transparent px-2 text-sm" value={goalId} onChange={(event) => setGoalId(event.target.value)}>
-                <option value="">The shared pot</option>
-                {goals.map((goal) => (
-                  <option key={goal.id} value={goal.id}>{goal.title}</option>
+          {upiStarted ? (
+            <UpiPayPanel
+              started={upiStarted}
+              onDone={() => {
+                setChipOpen(false);
+                setUpiStarted(null);
+                router.refresh();
+              }}
+            />
+          ) : (
+            <>
+              <div className={`banner ${anonymous ? "banner-anonymous" : "banner-named"}`}>
+                <p className="text-sm leading-6">{anonymous ? "Anonymous pot. Pay whatever you like. Nobody sees that it was you." : "The receiver will see your name and this amount. Other gifters will not."}</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {view.occasion.suggestedPaise.map((paise) => (
+                  <Button key={paise} type="button" variant="outline" className="h-8" onClick={() => setAmount(String(paise / 100))}>
+                    {formatInr(paise)}
+                  </Button>
                 ))}
-              </select>
-            </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="amount">Amount in rupees</Label>
+                <Input id="amount" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} className="h-10" />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="note">Note, optional</Label>
+                <Input id="note" value={note} onChange={(event) => setNote(event.target.value)} className="h-10" />
+              </div>
+              {goals.length > 0 && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="goal">Put it toward</Label>
+                  <select id="goal" className="h-10 w-full rounded-lg border bg-transparent px-2 text-sm" value={goalId} onChange={(event) => setGoalId(event.target.value)}>
+                    <option value="">The shared pot</option>
+                    {goals.map((goal) => (
+                      <option key={goal.id} value={goal.id}>{goal.title}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <Button className="h-10" disabled={busy} onClick={pay}>Pay {amount ? `₹${amount}` : ""}</Button>
+              <p className="text-xs text-muted-foreground">
+                Default is P2P UPI to their id (GPay / PhonePe). The pot updates after they confirm. Set UPHAAR_PAYMENTS_MODE=razorpay for Checkout into Uphaar.
+              </p>
+            </>
           )}
-          <Button className="h-10" disabled={busy} onClick={pay}>Pay {amount ? `₹${amount}` : ""}</Button>
-          <p className="text-xs text-muted-foreground">A chip-in stays pending until Razorpay confirms it. Nothing is marked paid without that.</p>
         </DialogContent>
       </Dialog>
 
@@ -696,39 +754,3 @@ function formatDay(iso: string) {
   });
 }
 
-async function openRazorpay(started: { keyId?: string; orderId?: string; amountPaise: number; contributionId: string }) {
-  await loadRazorpay();
-  await new Promise<void>((resolve, reject) => {
-    const Razorpay = (window as unknown as { Razorpay: new (options: unknown) => { open: () => void } }).Razorpay;
-    const checkout = new Razorpay({
-      key: started.keyId,
-      amount: started.amountPaise,
-      currency: "INR",
-      order_id: started.orderId,
-      name: "Uphaar",
-      description: "Chip-in",
-      handler: async (response: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
-        try {
-          await api("/api/payments/razorpay/verify", { method: "POST", body: JSON.stringify(response) });
-          resolve();
-        } catch (error) {
-          reject(error);
-        }
-      },
-      modal: { ondismiss: () => reject(new Error("Payment was closed before it finished.")) },
-    });
-    checkout.open();
-  });
-}
-
-function loadRazorpay() {
-  if (typeof window === "undefined") return Promise.resolve();
-  if ((window as unknown as { Razorpay?: unknown }).Razorpay) return Promise.resolve();
-  return new Promise<void>((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error("Could not load Razorpay."));
-    document.body.appendChild(script);
-  });
-}

@@ -51,9 +51,22 @@ const giver = await signup("Amit");
   assert.equal(page.data.shagun.accepts, false);
 }
 
-// Opt in
+// Opt in (P2P needs UPI first)
 {
+  const noUpi = await call(receiver.token, "PATCH", "/api/users/me", {
+    acceptsShagun: true,
+    shagunNote: "Toward the wedding.",
+    shagunPrivacy: "NAMED",
+  });
+  // In p2p mode this should fail without a UPI id; razorpay mode may allow it.
+  const health = await call(null, "GET", "/api/health");
+  const mode = health.data.payments?.mode || health.data.payments;
+  if (mode === "p2p" || health.data.payments?.status === "p2p") {
+    assert.equal(noUpi.status, 400, JSON.stringify(noUpi.data));
+  }
+
   const patched = await call(receiver.token, "PATCH", "/api/users/me", {
+    upiId: "neha@oksbi",
     acceptsShagun: true,
     shagunNote: "Toward the wedding.",
     shagunPrivacy: "NAMED",
@@ -63,6 +76,7 @@ const giver = await signup("Amit");
   assert.equal(patched.data.user.acceptsShagun, true);
   assert.equal(patched.data.user.shagunNote, "Toward the wedding.");
   assert.equal(patched.data.user.shagunPrivacy, "NAMED");
+  assert.equal(patched.data.user.upiId, "neha@oksbi");
 
   const me = await call(receiver.token, "GET", "/api/users/me");
   assert.equal(me.data.shagun.accepts, true);
@@ -99,19 +113,28 @@ const giver = await signup("Amit");
 // Unsigned cannot start
 assert.equal((await call(null, "POST", "/api/shagun", { handle: receiver.handle, amountRupees: 501 })).status, 401);
 
-// Start payment — either Razorpay order or a clear “not connected” error
+// Start payment — p2p UPI deep link, or Razorpay order, or clear refusal
 {
   const started = await call(giver.token, "POST", "/api/shagun", {
     handle: receiver.handle,
     amountRupees: 501,
     note: "With love",
   });
-  if (started.status === 201) {
-    assert.equal(started.data.mode, "razorpay");
+  assert.equal(started.status, 201, JSON.stringify(started.data));
+  if (started.data.mode === "upi_p2p") {
+    assert.equal(started.data.amountPaise, 50100);
+    assert.equal(started.data.upiId, "neha@oksbi");
+    assert.match(started.data.payUri, /^upi:\/\/pay\?/);
+    const confirmed = await call(receiver.token, "POST", `/api/contributions/${started.data.contributionId}/confirm`, {});
+    assert.equal(confirmed.status, 200, JSON.stringify(confirmed.data));
+    const me = await call(receiver.token, "GET", "/api/users/me");
+    assert.equal(me.data.shagun.count, 1);
+    assert.equal(me.data.shagun.totalPaise, 50100);
+  } else if (started.data.mode === "razorpay") {
     assert.ok(started.data.orderId);
     assert.equal(started.data.amountPaise, 50100);
   } else {
-    assert.ok([502, 503].includes(started.status) || /razorpay|payment|connected/i.test(JSON.stringify(started.data)), JSON.stringify(started.data));
+    assert.fail(JSON.stringify(started.data));
   }
 }
 

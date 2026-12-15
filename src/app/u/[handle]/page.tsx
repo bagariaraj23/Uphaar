@@ -48,6 +48,7 @@ async function ProfileContent({ params }: { params: Promise<{ handle: string }> 
           shagunNote: true,
           shagunPrivacy: true,
           shagunOccasionId: true,
+          upiId: true,
           items: {
             where: { occasionId: null, status: { not: "REMOVED" } },
             orderBy: { createdAt: "desc" },

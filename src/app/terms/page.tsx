@@ -21,7 +21,7 @@ export default function TermsPage() {
         <p>Claiming a gift reserves it on the list. It does not place an order, move money to a shop, or promise that the item is in stock. You buy it on the shop, at the shop’s price, on the shop’s terms. If the shop blocks a preview, you can still type the name, add a photo, and keep the link.</p>
       </ProseSection>
       <ProseSection title="A chip-in and Shagun">
-        <p>Money toward a fund on a list, and Shagun on a person’s page, are contributions, not product purchases. They count only after Razorpay confirms them. Uphaar does not store your card. Shagun is available only when the receiver turns it on. Closing a Shagun envelope stops new blessings and records a note on Uphaar; it is not a payout to a bank or UPI. You may not send Shagun to yourself.</p>
+        <p>Money toward a fund on a list, and Shagun on a person’s page, are contributions, not product purchases. In the default P2P mode they count after the organizer or receiver confirms a UPI credit — Uphaar does not verify the bank transfer. In Razorpay mode they count only after Razorpay confirms Checkout. Uphaar does not store your card. Shagun needs the receiver to opt in (and a UPI id in P2P mode). Closing an envelope stops new blessings; it is not a payout. You may not send Shagun to yourself.</p>
       </ProseSection>
       <ProseSection title="Secret Santa">
         <p>Organizers create an event, invite people, and draw once. You must not try to learn or publish other people’s pairs before Reveal Day. Clues and wishlist views follow the privacy rules of that event. Uphaar may lock joining after the draw.</p>

@@ -47,6 +47,7 @@ export const publicUserSelect = {
   acceptsShagun: true,
   shagunNote: true,
   shagunPrivacy: true,
+  upiId: true,
   accountReady: true,
   emailVerified: true,
   createdAt: true,
@@ -82,6 +83,7 @@ export type PublicUser = {
   acceptsShagun: boolean;
   shagunNote: string;
   shagunPrivacy: "NAMED" | "ANONYMOUS";
+  upiId: string;
   accountReady: boolean;
   emailVerified: boolean;
   hasPassword: boolean;
@@ -108,6 +110,7 @@ export function toPublicUser(user: {
   acceptsShagun?: boolean;
   shagunNote?: string;
   shagunPrivacy?: "NAMED" | "ANONYMOUS";
+  upiId?: string;
   accountReady?: boolean;
   emailVerified?: boolean;
   passwordHash?: string | null;
@@ -134,6 +137,7 @@ export function toPublicUser(user: {
     acceptsShagun: user.acceptsShagun ?? false,
     shagunNote: user.shagunNote ?? "",
     shagunPrivacy: user.shagunPrivacy ?? "NAMED",
+    upiId: user.upiId ?? "",
     accountReady: user.accountReady ?? true,
     emailVerified: user.emailVerified ?? Boolean(user.googleSub),
     hasPassword: user.hasPassword ?? Boolean(user.passwordHash),

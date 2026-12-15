@@ -27,8 +27,9 @@ export default function PrivacyPage() {
         <p>A claim is a reservation. It tells the list that this gift is spoken for. Uphaar does not buy the product, charge you for it, or share your account with the shop. The purchase happens on the shop, when you choose to make it.</p>
       </ProseSection>
       <ProseSection title="The pot and Shagun">
-        <p>A chip-in on a gift list, and Shagun on a person’s page, stay unpaid until Razorpay confirms the payment. Uphaar does not store a card number. On a named pot or named Shagun, the person receiving sees who paid and how much. On an anonymous pot or anonymous Shagun, they do not, and neither does the person who made the list.</p>
-        <p>Shagun is off until you turn Accept Shagun on your page. Closing your Shagun envelope records a total on Uphaar and stops new blessings. It does not move money to a bank or UPI. Standing Shagun envelopes are not shown in your ordinary list of occasions.</p>
+        <p>By default, chip-ins and Shagun are peer-to-peer UPI: the gifter pays the receiver’s UPI id in an app such as GPay or PhonePe. Uphaar stores a pending amount, then the organizer or receiver marks it received after they see the credit. Uphaar does not see the bank transfer and does not store card numbers.</p>
+        <p>If the server is switched to Razorpay mode, payments go through Razorpay Checkout into Uphaar’s merchant account instead, and stay unpaid until Razorpay confirms them.</p>
+        <p>On a named pot or named Shagun, the person receiving sees who paid and how much once confirmed. On an anonymous pot or anonymous Shagun, they do not. Shagun is off until you turn it on and, in P2P mode, add a UPI id. Closing the envelope stops new blessings; it does not pay out. Standing Shagun envelopes are not shown in your ordinary list of occasions.</p>
       </ProseSection>
       <ProseSection title="Secret Santa">
         <p>A Secret Santa event keeps membership, clues, and the draw inside that event. You only learn your own giftee. Uphaar does not show the full pairing list to members or to the organizer until Reveal Day. The giftee sees a codename for clues, not the Santa’s real name, until then. Only the Santa sees the giftee’s wishlist for that event. Joining a Santa does not put anyone on People.</p>

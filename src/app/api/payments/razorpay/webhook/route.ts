@@ -2,8 +2,12 @@ import { prisma } from "@/lib/prisma";
 import { error, json } from "@/lib/http";
 import { markPaid } from "@/lib/occasions";
 import { verifyWebhook } from "@/lib/payments";
+import { paymentsMode } from "@/lib/payments-mode";
 
 export async function POST(request: Request) {
+  if (paymentsMode() !== "razorpay") {
+    return error("Razorpay webhooks are off while UPHAAR_PAYMENTS_MODE is p2p.", 503);
+  }
   const raw = await request.text();
   const signature = request.headers.get("x-razorpay-signature");
   if (!verifyWebhook(raw, signature)) return error("Webhook signature did not match.", 400);

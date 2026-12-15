@@ -34,6 +34,7 @@ type User = {
   acceptsShagun?: boolean;
   shagunNote?: string;
   shagunPrivacy?: "NAMED" | "ANONYMOUS";
+  upiId?: string;
   hasPassword?: boolean;
   googleLinked?: boolean;
 };
@@ -85,6 +86,7 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
                 acceptsShagun: Boolean(form.acceptsShagun),
                 shagunNote: form.shagunNote ?? "",
                 shagunPrivacy: form.shagunPrivacy ?? "NAMED",
+                upiId: form.upiId ?? "",
               }),
             });
             toast.add({
@@ -209,6 +211,15 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
           </span>
         </label>
         <div className="space-y-3 rounded-2xl border border-border p-4">
+          <Field
+            label="UPI id"
+            value={form.upiId ?? ""}
+            onChange={(value) => set("upiId", value)}
+            placeholder="name@oksbi"
+          />
+          <p className="text-xs text-muted-foreground">
+            Used when friends pay you directly (P2P). Required to accept Shagun while UPHAAR_PAYMENTS_MODE=p2p.
+          </p>
           <label className="flex items-start gap-2 text-sm">
             <input
               type="checkbox"
@@ -219,7 +230,7 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
             <span>
               Accept Shagun on my page
               <span className="mt-1 block text-xs text-muted-foreground">
-                Friends can send a cash blessing when they do not want to buy a listed gift. Uphaar holds the envelope until you close it — it is not an automatic bank transfer.
+                Friends send a cash blessing. In P2P mode they pay your UPI; you confirm when it arrives. Closing the envelope does not move money.
               </span>
             </span>
           </label>

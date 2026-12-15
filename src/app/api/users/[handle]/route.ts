@@ -36,6 +36,7 @@ export async function GET(request: Request, context: { params: Promise<{ handle:
       shagunNote: true,
       shagunPrivacy: true,
       shagunOccasionId: true,
+      upiId: true,
       items: {
         where: { occasionId: null, status: { not: "REMOVED" } },
         orderBy: { createdAt: "desc" },

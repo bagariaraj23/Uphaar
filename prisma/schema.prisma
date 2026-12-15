@@ -35,6 +35,8 @@ model User {
   shagunPrivacy PotPrivacy @default(NAMED) @map("shagun_privacy")
   /// Standing SHAGUN occasion that holds contributions for this person.
   shagunOccasionId String? @unique @map("shagun_occasion_id")
+  /// UPI VPA for P2P chip-in / Shagun when UPHAAR_PAYMENTS_MODE=p2p.
+  upiId         String   @default("") @map("upi_id")
   createdAt     DateTime @default(now()) @map("created_at")
 
   refreshTokens JWTRefreshToken[]
