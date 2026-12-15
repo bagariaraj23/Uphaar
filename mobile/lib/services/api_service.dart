@@ -10,6 +10,30 @@ class TokenStore {
   static const _refresh = 'uphaar_refresh';
   final _secure = const FlutterSecureStorage();
 
+  static const _user = 'uphaar_cached_user';
+
+  /// The last signed-in profile as JSON, for opening the app without waiting on the network.
+  /// It lives in secure storage with the tokens. An older build kept it in plain preferences,
+  /// so that copy is erased the first time this runs.
+  Future<String?> readCachedUser() async {
+    await _eraseLegacyUserCopy();
+    return _secure.read(key: _user);
+  }
+
+  Future<void> saveCachedUser(String json) => _secure.write(key: _user, value: json);
+
+  Future<void> clearCachedUser() async {
+    await _secure.delete(key: _user);
+    await _eraseLegacyUserCopy();
+  }
+
+  Future<void> _eraseLegacyUserCopy() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.containsKey(_user)) await prefs.remove(_user);
+    } catch (_) {}
+  }
+
   Future<String?> readAccess() => _read(_access);
   Future<String?> readRefresh() => _read(_refresh);
 
@@ -49,7 +73,8 @@ class ApiService {
   ApiService(this.tokens) {
     dio = Dio(BaseOptions(
       baseUrl: AppConfig.apiBaseUrl,
-      connectTimeout: const Duration(seconds: 12),
+      connectTimeout: const Duration(seconds: 8),
+      receiveTimeout: const Duration(seconds: 20),
       headers: {'content-type': 'application/json'},
     ));
     dio.interceptors.add(InterceptorsWrapper(
@@ -76,6 +101,7 @@ class ApiService {
             }
           } else if (refresh != null && await tokens.readRefresh() == refresh) {
             await tokens.clear();
+            clearCachedMedia();
           }
         }
         handler.next(error);
@@ -85,6 +111,32 @@ class ApiService {
 
   final TokenStore tokens;
   late final Dio dio;
+  final Map<String, Uint8List> _imageCache = {};
+
+  void clearCachedMedia([String pathPrefix = '']) {
+    _imageCache.removeWhere((key, _) => key.startsWith(pathPrefix));
+  }
+
+  Future<Uint8List?> fetchProtectedBytes(String path) async {
+    final cached = _imageCache[path];
+    if (cached != null) return cached;
+    try {
+      final response = await dio.get<List<int>>(
+        path,
+        options: Options(responseType: ResponseType.bytes),
+      );
+      final data = response.data;
+      if (data == null || data.isEmpty) return null;
+      final bytes = Uint8List.fromList(data);
+      if (_imageCache.length > 60) {
+        _imageCache.remove(_imageCache.keys.first);
+      }
+      _imageCache[path] = bytes;
+      return bytes;
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<bool> _refreshOnce() {
     final existing = _refreshing;

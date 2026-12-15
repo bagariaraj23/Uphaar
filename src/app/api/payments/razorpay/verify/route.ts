@@ -4,11 +4,23 @@ import { blockedOrigin, error, fromError, json } from "@/lib/http";
 
 import { confirmRazorpay } from "@/lib/payments";
 
-const bodySchema = z.object({
-  razorpay_order_id: z.string().min(4).max(80),
-  razorpay_payment_id: z.string().min(4).max(80),
-  razorpay_signature: z.string().min(16).max(200),
-});
+const bodySchema = z
+  .object({
+    razorpay_order_id: z.string().min(4).max(80).optional(),
+    razorpay_payment_id: z.string().min(4).max(80).optional(),
+    razorpay_signature: z.string().min(16).max(200).optional(),
+    orderId: z.string().min(4).max(80).optional(),
+    paymentId: z.string().min(4).max(80).optional(),
+    signature: z.string().min(16).max(200).optional(),
+  })
+  .transform((body) => ({
+    orderId: body.razorpay_order_id ?? body.orderId,
+    paymentId: body.razorpay_payment_id ?? body.paymentId,
+    signature: body.razorpay_signature ?? body.signature,
+  }))
+  .refine((body) => Boolean(body.orderId && body.paymentId && body.signature), {
+    message: "Payment confirmation was incomplete.",
+  });
 
 export async function POST(request: Request) {
   const blocked = blockedOrigin(request);
@@ -19,9 +31,9 @@ export async function POST(request: Request) {
   if (!parsed.success) return error("Payment confirmation was incomplete.");
   try {
     await confirmRazorpay({
-      orderId: parsed.data.razorpay_order_id,
-      paymentId: parsed.data.razorpay_payment_id,
-      signature: parsed.data.razorpay_signature,
+      orderId: parsed.data.orderId!,
+      paymentId: parsed.data.paymentId!,
+      signature: parsed.data.signature!,
       userId: viewer.id,
     });
   } catch (err) {

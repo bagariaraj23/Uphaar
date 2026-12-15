@@ -1,5 +1,6 @@
 "use client";
 
+import { safeNext } from "@/lib/safe-next";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/client";
@@ -74,6 +75,8 @@ export function GoogleSignIn({
   const host = useRef<HTMLDivElement>(null);
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
+  const onLinkedRef = useRef(onLinked);
+  onLinkedRef.current = onLinked;
   const [clientId, setClientId] = useState<string | null>(null);
   const [known, setKnown] = useState(false);
   const [problem, setProblem] = useState("");
@@ -128,7 +131,7 @@ export function GoogleSignIn({
                 if (mode === "link") {
                   setDone(true);
                   setWaiting(false);
-                  onLinked?.(true);
+                  onLinkedRef.current?.(true);
                   router.refresh();
                   return;
                 }
@@ -137,7 +140,7 @@ export function GoogleSignIn({
                   router.refresh();
                   return;
                 }
-                const destination = next.startsWith("/") && !next.startsWith("//") ? next : "/home";
+                const destination = safeNext(next);
                 router.push(destination);
                 router.refresh();
               })
@@ -185,7 +188,7 @@ export function GoogleSignIn({
       {showFallback && (
         <button
           type="button"
-          className="inline-flex h-10 w-full max-w-[320px] items-center justify-center gap-3 rounded-md border border-foreground/15 bg-white px-3 text-sm text-foreground shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-10 w-full max-w-[320px] items-center justify-center gap-3 rounded-md border border-[#dadce0] bg-white px-3 text-sm font-medium text-[#1f1f1f] shadow-sm hover:bg-[#f8f9fa] disabled:cursor-not-allowed disabled:opacity-50"
           disabled={!known}
           onClick={() => {
             if (!clientId) {

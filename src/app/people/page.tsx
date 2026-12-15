@@ -1,15 +1,26 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { getViewer } from "@/lib/auth";
 import { peopleFor } from "@/lib/people";
 import { birthdayLabel } from "@/lib/profile";
 import { formatInr } from "@/lib/money";
+import { avatarImageUrl } from "@/lib/item-image";
 import { Portrait } from "@/components/portrait";
 import { PeopleSearch } from "@/components/people-search";
 import { ProductPicture } from "@/components/product-picture";
+import { PeopleSkeleton } from "@/components/page-skeleton";
 
-export default async function PeoplePage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const viewer = await getViewer();
-  const { q = "" } = await searchParams;
+export default function PeoplePage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  return (
+    <Suspense fallback={<PeopleSkeleton />}>
+      <PeopleContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function PeopleContent({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const [viewer, params] = await Promise.all([getViewer(), searchParams]);
+  const q = params.q ?? "";
   if (!viewer) {
     return (
       <main className="mx-auto max-w-3xl px-5 pb-20">
@@ -63,7 +74,7 @@ function Group({
           return (
             <li key={person.handle} className="rounded-2xl border p-4">
               <Link href={`/u/${person.handle}`} className="group flex items-center gap-3">
-                <Portrait name={person.displayName} src={person.hasAvatar ? `/api/users/${person.handle}/avatar` : ""} />
+                <Portrait name={person.displayName} src={avatarImageUrl(person)} />
                 <span>
                   <span className="block font-medium underline-offset-4 group-hover:underline">{person.displayName}</span>
                   <span className="text-sm text-muted-foreground">{[person.city, birthday].filter(Boolean).join(" · ")}</span>

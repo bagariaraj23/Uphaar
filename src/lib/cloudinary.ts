@@ -7,7 +7,8 @@ export const CLOUDINARY_ROOT = "Uphaar";
 const KINDS = ["avatars", "items"] as const;
 export type MediaKind = (typeof KINDS)[number];
 
-const SIGNED_FOR_SECONDS = 10 * 60;
+/** Signed delivery links expire after this many seconds. Redirect caches must stay shorter. */
+export const SIGNED_FOR_SECONDS = 10 * 60;
 
 function credential(name: "CLOUDINARY_CLOUD_NAME" | "CLOUDINARY_API_KEY" | "CLOUDINARY_API_SECRET") {
   const value = process.env[name]?.trim() ?? "";
@@ -79,6 +80,13 @@ export async function destroyPrivateImage(publicId: string) {
   }
 }
 
+/** How long a browser may reuse a 302 to a signed Cloudinary URL. Always below SIGNED_FOR_SECONDS. */
+function redirectCacheControl(shared: boolean) {
+  // Shared photos: a few minutes. Private: a short private window so the access check is not skipped for long.
+  const maxAge = shared ? Math.min(300, SIGNED_FOR_SECONDS - 60) : 60;
+  return `private, max-age=${maxAge}`;
+}
+
 /** A short-lived Cloudinary address when the file lives there, otherwise the bytes kept in the database. */
 export function deliverStoredImage(input: { bytes: Uint8Array | null; type: string; publicId: string; shared: boolean }) {
   const remote = signedImageUrl(input.publicId);
@@ -87,7 +95,7 @@ export function deliverStoredImage(input: { bytes: Uint8Array | null; type: stri
       status: 302,
       headers: {
         location: remote,
-        "cache-control": "private, no-store",
+        "cache-control": redirectCacheControl(input.shared),
         "referrer-policy": "no-referrer",
         "x-content-type-options": "nosniff",
       },

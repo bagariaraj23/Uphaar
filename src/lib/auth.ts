@@ -6,6 +6,7 @@ import { cache } from "react";
 import type { User } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ACCESS_MAX_AGE } from "@/lib/session-time";
+import { timed } from "@/lib/timing";
 
 const secretGlobals = globalThis as typeof globalThis & { __uphaarSecrets?: Record<string, string> };
 
@@ -41,7 +42,12 @@ export const publicUserSelect = {
   birthdayDay: true,
   birthdayMonth: true,
   avatarType: true,
+  avatarPublicId: true,
   listed: true,
+  acceptsShagun: true,
+  shagunNote: true,
+  shagunPrivacy: true,
+  upiId: true,
   accountReady: true,
   emailVerified: true,
   createdAt: true,
@@ -71,7 +77,13 @@ export type PublicUser = {
   birthdayDay: number | null;
   birthdayMonth: number | null;
   hasAvatar: boolean;
+  /** Cloudinary public id when the photo lives there; empty when bytes stay in the database. */
+  avatarPublicId: string;
   listed: boolean;
+  acceptsShagun: boolean;
+  shagunNote: string;
+  shagunPrivacy: "NAMED" | "ANONYMOUS";
+  upiId: string;
   accountReady: boolean;
   emailVerified: boolean;
   hasPassword: boolean;
@@ -92,8 +104,13 @@ export function toPublicUser(user: {
   birthdayDay: number | null;
   birthdayMonth: number | null;
   avatarType?: string;
+  avatarPublicId?: string;
   hasAvatar?: boolean;
   listed?: boolean;
+  acceptsShagun?: boolean;
+  shagunNote?: string;
+  shagunPrivacy?: "NAMED" | "ANONYMOUS";
+  upiId?: string;
   accountReady?: boolean;
   emailVerified?: boolean;
   passwordHash?: string | null;
@@ -115,7 +132,12 @@ export function toPublicUser(user: {
     birthdayDay: user.birthdayDay,
     birthdayMonth: user.birthdayMonth,
     hasAvatar: user.hasAvatar ?? Boolean(user.avatarType),
+    avatarPublicId: user.avatarPublicId ?? "",
     listed: user.listed ?? false,
+    acceptsShagun: user.acceptsShagun ?? false,
+    shagunNote: user.shagunNote ?? "",
+    shagunPrivacy: user.shagunPrivacy ?? "NAMED",
+    upiId: user.upiId ?? "",
     accountReady: user.accountReady ?? true,
     emailVerified: user.emailVerified ?? Boolean(user.googleSub),
     hasPassword: user.hasPassword ?? Boolean(user.passwordHash),
@@ -232,10 +254,12 @@ async function userFromToken(token: string | undefined | null) {
   const key = `${payload.userId}:${payload.sv ?? 0}`;
   const remembered = viewerMemory.get(key);
   if (remembered && remembered.exp > Date.now()) return remembered.user;
-  const user = await prisma.user.findUnique({
-    where: { id: payload.userId },
-    select: userSelect,
-  });
+  const user = await timed("getViewer.db", () =>
+    prisma.user.findUnique({
+      where: { id: payload.userId },
+      select: userSelect,
+    }),
+  );
   if (!user || (payload.sv ?? 0) !== user.sessionVersion) {
     viewerMemory.delete(key);
     return null;

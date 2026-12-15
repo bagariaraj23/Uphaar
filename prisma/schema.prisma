@@ -29,18 +29,32 @@ model User {
   avatarType     String   @default("") @map("avatar_type")
   avatarPublicId String   @default("") @map("avatar_public_id")
   listed        Boolean  @default(false)
+  /// Opt-in cash blessing on the person's page. Off by default.
+  acceptsShagun Boolean  @default(false) @map("accepts_shagun")
+  shagunNote    String   @default("") @map("shagun_note")
+  shagunPrivacy PotPrivacy @default(NAMED) @map("shagun_privacy")
+  /// Standing SHAGUN occasion that holds contributions for this person.
+  shagunOccasionId String? @unique @map("shagun_occasion_id")
+  /// UPI VPA for P2P chip-in / Shagun when UPHAAR_PAYMENTS_MODE=p2p.
+  upiId         String   @default("") @map("upi_id")
   createdAt     DateTime @default(now()) @map("created_at")
 
   refreshTokens JWTRefreshToken[]
   organized     Occasion[]       @relation("Organizer")
   honored       Occasion[]       @relation("Honoree")
   linkedLists   Occasion[]       @relation("LinkedProfile")
+  shagunOccasion Occasion?       @relation("ShagunPot", fields: [shagunOccasionId], references: [id], onDelete: SetNull)
   memberships   OccasionMember[]
   items         WishlistItem[]
   claims        Claim[]
   contributions Contribution[]
+  santaOrganized SantaEvent[]    @relation("SantaOrganizer")
+  santaMemberships SantaMember[]
+  plannerOrganized PlannerEvent[] @relation("PlannerOrganizer")
+  plannerRsvps    PlannerRsvp[]
 
   @@index([listed, displayName])
+  @@index([acceptsShagun])
   @@map("users")
 }
 
@@ -86,11 +100,13 @@ model Occasion {
   items         WishlistItem[]
   contributions Contribution[]
   ledger        LedgerEntry[]
+  shagunFor     User?            @relation("ShagunPot")
 
   @@index([organizerId, createdAt])
   @@index([honoreeId])
   @@index([honoreeEmail])
   @@index([linkedUserId])
+  @@index([occasionType, status])
   @@map("occasions")
 }
 
@@ -208,6 +224,8 @@ enum OccasionType {
   HOUSEWARMING
   WISHLIST
   FUND
+  /// Standing personal cash blessing pot, one per person who opts in.
+  SHAGUN
 }
 
 enum OccasionSetting {
@@ -257,4 +275,196 @@ enum PriceBand {
   BAND_2K_5K
   BAND_5K_PLUS
   GOAL
+}
+
+enum SantaStatus {
+  OPEN
+  DRAWN
+  REVEALED
+  CANCELLED
+}
+
+enum SantaMemberStatus {
+  INVITED
+  JOINED
+}
+
+/// A Secret Santa event. Pairs live in SantaAssignment and are never listed to members.
+model SantaEvent {
+  id          String      @id @default(uuid())
+  code        String      @unique
+  title       String
+  note        String      @default("")
+  /// Which festival's exchange this is (christmas, diwali, ...). Fixed at creation, so an event keeps its look after the season ends.
+  kind        String      @default("christmas")
+  budgetPaise Int?        @map("budget_paise")
+  exchangeAt  DateTime?   @map("exchange_at") @db.Date
+  organizerId String      @map("organizer_id")
+  organizer   User        @relation("SantaOrganizer", fields: [organizerId], references: [id])
+  status      SantaStatus @default(OPEN)
+  drawnAt     DateTime?   @map("drawn_at")
+  revealedAt  DateTime?   @map("revealed_at")
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  members     SantaMember[]
+  assignments SantaAssignment[]
+  clues       SantaClue[]
+
+  @@index([organizerId, createdAt])
+  @@map("santa_events")
+}
+
+model SantaMember {
+  eventId     String            @map("event_id")
+  event       SantaEvent        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId      String            @map("user_id")
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status      SantaMemberStatus @default(JOINED)
+  codename    String            @default("")
+  /// A colour team (Holi). Empty for festivals without teams.
+  team        String            @default("")
+  /// What this person tells their giver: a wish, a resolution, a favourite colour. Only the giver sees it.
+  intent      String            @default("")
+  guessUserId String?           @map("guess_user_id")
+  guessedAt   DateTime?         @map("guessed_at")
+  createdAt   DateTime          @default(now()) @map("created_at")
+
+  @@id([eventId, userId])
+  @@index([userId])
+  @@map("santa_members")
+}
+
+/// One row per giver. santaId gives to gifteeId. Each person appears once on each side.
+model SantaAssignment {
+  id        String     @id @default(uuid())
+  eventId   String     @map("event_id")
+  event     SantaEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  santaId   String     @map("santa_id")
+  gifteeId  String     @map("giftee_id")
+
+  @@unique([eventId, santaId])
+  @@unique([eventId, gifteeId])
+  @@map("santa_assignments")
+}
+
+model SantaClue {
+  id        String     @id @default(uuid())
+  eventId   String     @map("event_id")
+  event     SantaEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  santaId   String     @map("santa_id")
+  gifteeId  String     @map("giftee_id")
+  text      String
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  @@index([eventId, gifteeId])
+  @@index([eventId, santaId])
+  @@map("santa_clues")
+}
+
+enum PlannerKind {
+  BIRTHDAY
+  WEDDING
+  ANNIVERSARY
+  CORPORATE
+  MEETUP
+  TECH_EVENT
+  FAMILY
+  OTHER
+}
+
+enum PlannerStatus {
+  OPEN
+  CANCELLED
+}
+
+enum RsvpStatus {
+  GOING
+  MAYBE
+  NO
+}
+
+/// A general event: a birthday, wedding, office party, meetup, tech event. Guests RSVP; the organizer keeps the agenda and checklist.
+model PlannerEvent {
+  id            String        @id @default(uuid())
+  code          String        @unique
+  title         String
+  kind          PlannerKind   @default(OTHER)
+  description   String        @default("")
+  venue         String        @default("")
+  startsAt      DateTime      @map("starts_at")
+  endsAt        DateTime?     @map("ends_at")
+  capacity      Int?
+  dressCode     String        @default("") @map("dress_code")
+  /// Code of a gift list (an Occasion) attached to this event, if any.
+  giftListCode  String        @default("") @map("gift_list_code")
+  showGuestList Boolean       @default(true) @map("show_guest_list")
+  organizerId   String        @map("organizer_id")
+  organizer     User          @relation("PlannerOrganizer", fields: [organizerId], references: [id])
+  status        PlannerStatus @default(OPEN)
+  createdAt     DateTime      @default(now()) @map("created_at")
+
+  rsvps  PlannerRsvp[]
+  agenda PlannerAgendaItem[]
+  tasks  PlannerTask[]
+
+  @@index([organizerId, startsAt])
+  @@index([startsAt])
+  @@map("planner_events")
+}
+
+model PlannerRsvp {
+  eventId   String       @map("event_id")
+  event     PlannerEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId    String       @map("user_id")
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status    RsvpStatus
+  /// Extra people this guest brings, not counting themselves.
+  guests    Int          @default(0)
+  note      String       @default("")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  @@id([eventId, userId])
+  @@index([eventId, status])
+  @@index([userId])
+  @@map("planner_rsvps")
+}
+
+model PlannerAgendaItem {
+  id       String       @id @default(uuid())
+  eventId  String       @map("event_id")
+  event    PlannerEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  /// Free text like "6:30 pm" so it reads the same in every time zone.
+  at       String       @default("")
+  title    String
+  details  String       @default("")
+  position Int          @default(0)
+
+  @@index([eventId, position])
+  @@map("planner_agenda")
+}
+
+model PlannerTask {
+  id       String       @id @default(uuid())
+  eventId  String       @map("event_id")
+  event    PlannerEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  title    String
+  done     Boolean      @default(false)
+  position Int          @default(0)
+
+  @@index([eventId, position])
+  @@map("planner_tasks")
+}
+
+/// Remembers the answer to a create request, so a retry after a lost response returns the same thing instead of making a second event.
+model IdempotencyKey {
+  userId    String   @map("user_id")
+  key       String
+  route     String
+  status    Int
+  body      Json
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([userId, key])
+  @@index([createdAt])
+  @@map("idempotency_keys")
 }

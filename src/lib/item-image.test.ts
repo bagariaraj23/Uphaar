@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { itemPhotoAccess, publicImageUrl } from "./item-image";
+import { avatarImageUrl, itemPhotoAccess, publicImageUrl } from "./item-image";
 
 const base = {
   status: "OPEN",
@@ -27,5 +27,13 @@ assert.equal(
 assert.equal(itemPhotoAccess({ ...base, personal: false }), "hidden");
 assert.equal(publicImageUrl({ id: "item-1", imageType: "image/jpeg", imageUrl: "" }, "diwali-secret"), "/api/items/item-1/image?code=diwali-secret");
 assert.equal(publicImageUrl({ id: "item-1", imageType: "", imageUrl: "https://cdn.example/shirt.jpg" }), "https://cdn.example/shirt.jpg");
+// Without Cloudinary credentials, a public id still falls back to the gated API path.
+assert.equal(
+  publicImageUrl({ id: "item-1", imageType: "image/jpeg", imageUrl: "", imagePublicId: "Uphaar/items/item-1" }),
+  "/api/items/item-1/image",
+);
+assert.equal(avatarImageUrl({ handle: "raj", hasAvatar: false }), "");
+assert.equal(avatarImageUrl({ handle: "raj", hasAvatar: true }), "/api/users/raj/avatar");
+assert.equal(avatarImageUrl({ handle: "raj", hasAvatar: true, avatarPublicId: "" }), "/api/users/raj/avatar");
 
 console.log("item image checks passed");

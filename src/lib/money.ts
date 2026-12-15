@@ -46,6 +46,7 @@ export const OCCASION_TYPES = [
   { id: "KITTY", label: "A swap" },
   { id: "FUND", label: "A fund" },
   { id: "TRIP_RETURN", label: "A fund" },
+  { id: "SHAGUN", label: "Shagun" },
   { id: "OTHER", label: "A list" },
 ] as const;
 
