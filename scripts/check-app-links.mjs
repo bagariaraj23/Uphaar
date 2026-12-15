@@ -1,9 +1,9 @@
 // Checks that a site vouches for the app, the way Android and iOS will check it.
 //
-//   node scripts/check-app-links.mjs [https://uphaar.apps.grok.bot] [AB:CD:...:EF]
+//   node scripts/check-app-links.mjs [https://uphaar.app] [AB:CD:...:EF]
 //
 // With a fingerprint as the second argument, it must be among those published. Exits non-zero on a problem.
-const base = (process.argv[2] || "https://uphaar.apps.grok.bot").replace(/\/$/, "");
+const base = (process.argv[2] || "https://uphaar.app").replace(/\/$/, "");
 const want = (process.argv[3] || "").toUpperCase();
 const PACKAGE = "app.uphaar.uphaar";
 let failed = false;

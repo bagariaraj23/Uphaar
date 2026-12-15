@@ -90,6 +90,7 @@ class _PeopleScreenState extends State<PeopleScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('People')),
       body: ListView(
+        clipBehavior: Clip.hardEdge,
         padding: const EdgeInsets.fromLTRB(22, 8, 22, 32),
         children: [
           Text(
@@ -312,6 +313,7 @@ class _ProfileSheetState extends State<_ProfileSheet> {
     }
 
     return SingleChildScrollView(
+      clipBehavior: Clip.hardEdge,
       padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -71,6 +71,7 @@ class _CompleteAccountScreenState extends State<CompleteAccountScreen> {
         automaticallyImplyLeading: false,
       ),
       body: ListView(
+        clipBehavior: Clip.hardEdge,
         padding: const EdgeInsets.fromLTRB(22, 12, 22, 32),
         children: [
           const Text(

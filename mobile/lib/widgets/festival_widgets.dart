@@ -198,16 +198,20 @@ class ProgressLights extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(
-                'YOUR PROGRESS',
-                style: TextStyle(
-                  color: p.muted,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.2,
+              Expanded(
+                child: Text(
+                  'YOUR PROGRESS',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: p.muted,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                  ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               Text(
                 '$lit of ${steps.length} lit',
                 key: const ValueKey('lit-count'),
@@ -354,7 +358,10 @@ class FestivalFx extends StatelessWidget {
     // The palette decides: it is the festival's palette only when the app is dressed for one.
     final palette = UphaarPalette.of(context);
     if (palette.festivalId == null) return const SizedBox.shrink();
-    if (palette.effects.contains('snow')) return SnowOverlay(flakes: count);
+    // Clip so festival FX never paints outside the host screen during rebuilds.
+    if (palette.effects.contains('snow')) {
+      return ClipRect(child: SnowOverlay(flakes: count));
+    }
     final glyphs =
         context
             .watch<FestivalProvider?>()
@@ -363,7 +370,9 @@ class FestivalFx extends StatelessWidget {
             ?.particles ??
         const <String>[];
     if (glyphs.isEmpty) return const SizedBox.shrink();
-    return ParticleOverlay(glyphs: glyphs, count: (count * 0.6).round());
+    return ClipRect(
+      child: ParticleOverlay(glyphs: glyphs, count: (count * 0.6).round()),
+    );
   }
 }
 

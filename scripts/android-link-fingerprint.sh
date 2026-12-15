@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prints the SHA-256 fingerprint to publish as ANDROID_APP_SHA256_FINGERPRINTS, so Android will open
-# https://uphaar.apps.grok.bot/s/CODE links straight in the app.
+# https://uphaar.app/s/CODE links straight in the app.
 #
 #   scripts/android-link-fingerprint.sh                      your release key (~/uphaar-upload.jks, alias uphaar)
 #   scripts/android-link-fingerprint.sh /path/to.jks myalias a different key

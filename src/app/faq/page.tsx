@@ -49,6 +49,10 @@ const questions = [
     title: "What are festival looks?",
     body: "When a festival is in season in India time, Uphaar can switch colours and the centre app button to match — Christmas, Diwali, and others in the festival calendar. You can keep classic, or pick light and dark for the phone and website. Looks do not change who can see your page, list, or payments.",
   },
+  {
+    title: "How do I delete my account?",
+    body: "Sign in, open /account/delete, type DELETE, and confirm. That removes your page, sessions, and events you organized. If you cannot sign in, email privacy@uphaar.app from the account address.",
+  },
 ];
 
 export default function FaqPage() {

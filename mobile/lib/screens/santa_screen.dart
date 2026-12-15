@@ -100,13 +100,23 @@ class _SantaScreenState extends State<SantaScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [mark(30), const SizedBox(width: 10), Text(copy.event)],
+          children: [
+            mark(30),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                copy.event,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
         ),
       ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
+          clipBehavior: Clip.hardEdge,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(22, 8, 22, 32),
           children: [

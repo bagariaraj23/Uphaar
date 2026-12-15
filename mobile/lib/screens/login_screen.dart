@@ -88,6 +88,7 @@ class _LoginScreenState extends State<LoginScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: ListView(
+              clipBehavior: Clip.hardEdge,
               padding: const EdgeInsets.fromLTRB(24, 32, 24, 40),
               children: [
                 const UphaarBrandLockup(
@@ -198,17 +199,29 @@ class _LoginScreenState extends State<LoginScreen> {
                           ],
                         ),
                       ),
-                      if (_signup) ...[
-                        TextField(
-                          controller: _name,
-                          decoration: const InputDecoration(
-                            labelText: 'Your name',
-                          ),
-                          onChanged: (_) => _clearError(),
-                          textCapitalization: TextCapitalization.words,
+                      ClipRect(
+                        child: AnimatedSize(
+                          duration: const Duration(milliseconds: 180),
+                          curve: Curves.easeOutCubic,
+                          alignment: Alignment.topCenter,
+                          child: _signup
+                              ? Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    TextField(
+                                      controller: _name,
+                                      decoration: const InputDecoration(
+                                        labelText: 'Your name',
+                                      ),
+                                      onChanged: (_) => _clearError(),
+                                      textCapitalization: TextCapitalization.words,
+                                    ),
+                                    const SizedBox(height: 16),
+                                  ],
+                                )
+                              : const SizedBox(width: double.infinity),
                         ),
-                        const SizedBox(height: 16),
-                      ],
+                      ),
                       TextField(
                         key: ValueKey(_signup ? 'signup-email' : 'login-email'),
                         controller: _email,

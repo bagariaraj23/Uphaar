@@ -97,6 +97,7 @@ class _SantaCreateScreenState extends State<SantaCreateScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('New Secret Santa')),
       body: ListView(
+        clipBehavior: Clip.hardEdge,
         padding: const EdgeInsets.fromLTRB(22, 12, 22, 32),
         children: [
           const Center(child: SantaLogo(size: 72)),

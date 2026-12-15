@@ -43,6 +43,32 @@ export default function PrivacyPage() {
       <ProseSection title="Photos">
         <p>A profile photo and a product photo that Uphaar keeps are copies on Uphaar. Location data is stripped before they are stored. When a shop sends no picture, the product keeps the link and waits for a photo you add.</p>
       </ProseSection>
+      <ProseSection title="Who runs Uphaar">
+        <p>
+          Uphaar is operated at{" "}
+          <a href="https://uphaar.app" className="underline underline-offset-4">
+            uphaar.app
+          </a>
+          . Questions about privacy:{" "}
+          <a href="mailto:privacy@uphaar.app" className="underline underline-offset-4">
+            privacy@uphaar.app
+          </a>
+          .
+        </p>
+        <p>Hosting and processors used to run the product include Vercel (app), Neon (database), Cloudinary (photos when configured), Firebase (Android distribution / Google sign-in), and Razorpay only if payments mode is switched to merchant Checkout.</p>
+      </ProseSection>
+      <ProseSection title="Sessions and cookies">
+        <p>Signed-in browsing uses httpOnly cookies for a short-lived access token and a longer refresh token. The phone app can use the same tokens as a Bearer header instead. There is no advertising cookie.</p>
+      </ProseSection>
+      <ProseSection title="Deleting your account">
+        <p>
+          You can remove your account at{" "}
+          <Link href="/account/delete" className="underline underline-offset-4">
+            /account/delete
+          </Link>
+          . That deletes your profile, sessions, shelf, and events you organized. If you cannot sign in, email privacy@uphaar.app from the account address.
+        </p>
+      </ProseSection>
       <ProseSection title="What Uphaar does not do">
         <p>Uphaar does not sell your page, your list, or your email. Search when you link a person returns a name and a handle, not an email. There is no public catalog of products for strangers to browse. Uphaar does not pay out Shagun or chip-ins to a bank account in this product.</p>
         <p>

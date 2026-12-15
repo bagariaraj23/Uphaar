@@ -57,7 +57,7 @@ String countdownText(int days) {
 }
 
 /// The 6-letter join code from whatever was pasted: the code itself, or a link like
-/// `https://uphaar.apps.grok.bot/s/K7M2QX` or `uphaar://open/s/K7M2QX`.
+/// `https://uphaar.app/s/K7M2QX` or `uphaar://open/s/K7M2QX`.
 String extractSantaCode(String input) {
   final text = input.trim();
   final fromLink = RegExp(r'/(?:s|santa)/([A-Za-z0-9]{4,12})').firstMatch(text);
