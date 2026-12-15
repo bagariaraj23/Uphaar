@@ -5,6 +5,7 @@ import { error, json } from "@/lib/http";
 import { publicImageUrl } from "@/lib/item-image";
 import { safeHttpUrl } from "@/lib/security";
 import { profileVisibleTo } from "@/lib/visibility";
+import { shagunForProfile } from "@/lib/shagun";
 
 export async function GET(request: Request, context: { params: Promise<{ handle: string }> }) {
   const { handle } = await context.params;
@@ -31,6 +32,11 @@ export async function GET(request: Request, context: { params: Promise<{ handle:
       birthdayMonth: true,
       avatarType: true,
       listed: true,
+      acceptsShagun: true,
+      shagunNote: true,
+      shagunPrivacy: true,
+      shagunOccasionId: true,
+      upiId: true,
       items: {
         where: { occasionId: null, status: { not: "REMOVED" } },
         orderBy: { createdAt: "desc" },
@@ -81,6 +87,7 @@ export async function GET(request: Request, context: { params: Promise<{ handle:
     };
   });
 
+  const shagun = await shagunForProfile(user, viewer?.id ?? null);
   const payload = {
     profile: {
       handle: user.handle,
@@ -94,10 +101,13 @@ export async function GET(request: Request, context: { params: Promise<{ handle:
       birthdayDay: user.birthdayDay,
       birthdayMonth: user.birthdayMonth,
       hasAvatar: Boolean(user.avatarType),
+      acceptsShagun: user.acceptsShagun,
       isSelf,
     },
     wishes,
+    shagun,
   };
-  if (!viewer && user.listed) await cacheSet(cacheKey, JSON.stringify(payload));
+  // Signed-out cache only when Shagun is off — totals would go stale otherwise.
+  if (!viewer && user.listed && !user.acceptsShagun) await cacheSet(cacheKey, JSON.stringify(payload));
   return json(payload);
 }

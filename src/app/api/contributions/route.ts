@@ -4,6 +4,7 @@ import { getViewer } from "@/lib/auth";
 import { blockedOrigin, error, fromError, json } from "@/lib/http";
 import { cleanText, parseChipRupees } from "@/lib/security";
 import { startContribution } from "@/lib/payments";
+import { resolveOccasionPayee } from "@/lib/payee";
 import { clientAddress, rateLimit } from "@/lib/rate-limit";
 
 const bodySchema = z.object({
@@ -37,12 +38,14 @@ export async function POST(request: Request) {
   }
 
   try {
+    const payee = await resolveOccasionPayee(occasion.id);
     const payment = await startContribution({
       occasionId: occasion.id,
       userId: viewer.id,
       amountPaise: parseChipRupees(parsed.data.amountRupees),
       note: cleanText(parsed.data.note, 180),
       itemId: parsed.data.itemId ?? null,
+      payee,
     });
     return json(payment, 201);
   } catch (err) {

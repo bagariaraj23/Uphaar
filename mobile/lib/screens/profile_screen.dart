@@ -42,10 +42,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
   late final TextEditingController _dislikes;
   late final TextEditingController _sizes;
   late final TextEditingController _giftNote;
+  late final TextEditingController _shagunNote;
+  late final TextEditingController _upiId;
 
   int? _birthdayMonth;
   int? _birthdayDay;
   bool _listed = false;
+  bool _acceptsShagun = false;
+  String _shagunPrivacy = 'NAMED';
+  Map<String, dynamic>? _shagun;
   bool _saving = false;
   bool _loadingShelf = true;
   bool _authBusy = false;
@@ -64,9 +69,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _dislikes = TextEditingController(text: user['dislikes'] as String? ?? '');
     _sizes = TextEditingController(text: user['sizes'] as String? ?? '');
     _giftNote = TextEditingController(text: user['giftNote'] as String? ?? '');
+    _shagunNote = TextEditingController(text: user['shagunNote'] as String? ?? '');
+    _upiId = TextEditingController(text: user['upiId'] as String? ?? '');
     _birthdayMonth = user['birthdayMonth'] as int?;
     _birthdayDay = user['birthdayDay'] as int?;
     _listed = user['listed'] == true;
+    _acceptsShagun = user['acceptsShagun'] == true;
+    _shagunPrivacy = user['shagunPrivacy'] as String? ?? 'NAMED';
     _loadProfile();
   }
 
@@ -79,6 +88,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _dislikes.dispose();
     _sizes.dispose();
     _giftNote.dispose();
+    _shagunNote.dispose();
+    _upiId.dispose();
     super.dispose();
   }
 
@@ -98,16 +109,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _syncControllers(map);
       }
       final rawWishes = data['wishes'];
-      if (rawWishes is List && mounted) {
+      final rawShagun = data['shagun'];
+      if (mounted) {
         setState(() {
-          _wishes = rawWishes
-              .map((row) => Map<String, dynamic>.from(row as Map))
-              .toList();
-          _shelfError = '';
+          if (rawWishes is List) {
+            _wishes = rawWishes
+                .map((row) => Map<String, dynamic>.from(row as Map))
+                .toList();
+            _shelfError = '';
+          }
+          if (rawShagun is Map) {
+            _shagun = Map<String, dynamic>.from(rawShagun);
+          }
           _loadingShelf = false;
         });
-      } else if (mounted) {
-        setState(() => _loadingShelf = false);
       }
     } catch (error) {
       if (!mounted) return;
@@ -126,9 +141,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _dislikes.text = user['dislikes'] as String? ?? '';
     _sizes.text = user['sizes'] as String? ?? '';
     _giftNote.text = user['giftNote'] as String? ?? '';
+    _shagunNote.text = user['shagunNote'] as String? ?? '';
+    _upiId.text = user['upiId'] as String? ?? '';
     _birthdayMonth = user['birthdayMonth'] as int?;
     _birthdayDay = user['birthdayDay'] as int?;
     _listed = user['listed'] == true;
+    _acceptsShagun = user['acceptsShagun'] == true;
+    _shagunPrivacy = user['shagunPrivacy'] as String? ?? 'NAMED';
   }
 
   String _birthdayText() {
@@ -158,6 +177,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           'birthdayDay': _birthdayDay,
           'birthdayMonth': _birthdayMonth,
           'listed': _listed,
+          'acceptsShagun': _acceptsShagun,
+          'shagunNote': _shagunNote.text.trim(),
+          'shagunPrivacy': _shagunPrivacy,
+          'upiId': _upiId.text.trim(),
         },
       );
       if (response.data is Map && (response.data as Map)['user'] is Map) {
@@ -170,6 +193,50 @@ class _ProfileScreenState extends State<ProfileScreen> {
       setState(() => _message = 'Saved. Friends can read this on your page.');
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Profile saved.')));
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _message = context.read<ApiService>().messageOf(error));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _closeShagun() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Close Shagun envelope?'),
+        content: const Text(
+          'New blessings will stop. This only closes the envelope on Uphaar — it does not pay out to your bank or UPI.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Keep open'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _saving = true);
+    try {
+      await context.read<ApiService>().postJson('/api/shagun/settle', {
+        'note': 'Closed from the app',
+      });
+      if (!mounted) return;
+      setState(() {
+        _acceptsShagun = false;
+        _shagun = {'accepts': false};
+        _message = 'Shagun envelope closed.';
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Shagun envelope closed.')),
+      );
+      await _loadProfile();
     } catch (error) {
       if (!mounted) return;
       setState(() => _message = context.read<ApiService>().messageOf(error));
@@ -577,9 +644,121 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 value: _listed,
                 onChanged: (v) => setState(() => _listed = v),
               ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _upiId,
+                decoration: const InputDecoration(
+                  labelText: 'UPI id',
+                  hintText: 'name@oksbi',
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Friends pay this id in GPay or PhonePe. Required to accept Shagun in P2P mode.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text(
+                  'Accept Shagun on my page',
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                ),
+                subtitle: Text(
+                  'Friends pay your UPI; you confirm when it arrives. Closing is not a bank payout.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                value: _acceptsShagun,
+                onChanged: (v) => setState(() => _acceptsShagun = v),
+              ),
+              if (_acceptsShagun) ...[
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _shagunNote,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'What the Shagun is for',
+                    hintText: 'Toward the wedding, or the house.',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: _shagunPrivacy,
+                  decoration: const InputDecoration(
+                    labelText: 'Who sees the blessings',
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'NAMED',
+                      child: Text('Named — I see who sent what'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'ANONYMOUS',
+                      child: Text('Anonymous — I only see the total'),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setState(() => _shagunPrivacy = value);
+                  },
+                ),
+              ],
             ],
           ),
         ),
+        if (_shagun != null && _shagun!['accepts'] == true) ...[
+          const SizedBox(height: 16),
+          UphaarSurfaceCard(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'YOUR SHAGUN',
+                  style: TextStyle(
+                    color: p.primary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '${inr(((_shagun!['totalPaise'] as num?) ?? 0).toDouble())} from ${(_shagun!['count'] as num?)?.round() ?? 0} blessing${((_shagun!['count'] as num?)?.round() ?? 0) == 1 ? '' : 's'}',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                if (_shagun!['received'] is Map &&
+                    (_shagun!['received'] as Map)['anonymous'] != true &&
+                    (_shagun!['received'] as Map)['lines'] is List)
+                  ...[
+                    const SizedBox(height: 10),
+                    for (final line in ((_shagun!['received'] as Map)['lines'] as List).take(6))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(
+                          '${(line as Map)['from'] is Map ? (line['from'] as Map)['displayName'] : 'Someone'} · ${inr(((line['amountPaise'] as num?) ?? 0).toDouble())}',
+                          style: TextStyle(color: p.muted, fontSize: 13),
+                        ),
+                      ),
+                  ]
+                else if (_shagun!['received'] is Map &&
+                    (_shagun!['received'] as Map)['anonymous'] == true)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      'Blessings are anonymous. You only see the total.',
+                      style: TextStyle(color: p.muted, fontSize: 13),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  onPressed: _saving ? null : _closeShagun,
+                  child: const Text('Close envelope'),
+                ),
+              ],
+            ),
+          ),
+        ],
         if (_message.isNotEmpty) ...[
           const SizedBox(height: 12),
           UphaarSurfaceCard(

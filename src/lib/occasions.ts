@@ -70,8 +70,18 @@ export async function getOccasionView(code: string, viewer: PublicUser | null, c
     where: { code },
     include: {
       organizer: person,
-      honoree: person,
-      linkedUser: { select: { handle: true, displayName: true, city: true, avatarType: true, likes: true, listed: true } },
+      honoree: { select: { ...person.select, acceptsShagun: true } },
+      linkedUser: {
+        select: {
+          handle: true,
+          displayName: true,
+          city: true,
+          avatarType: true,
+          likes: true,
+          listed: true,
+          acceptsShagun: true,
+        },
+      },
       items: {
         where: { status: { not: "REMOVED" } },
         orderBy: { createdAt: "asc" },
@@ -198,6 +208,34 @@ export async function getOccasionView(code: string, viewer: PublicUser | null, c
       }))
     : null;
 
+  const canConfirmPay =
+    Boolean(viewer) && (access.isOrganizer || access.isHonoree) && occasion.status === "OPEN";
+  const pendingConfirm = canConfirmPay
+    ? (
+        await prisma.contribution.findMany({
+          where: { occasionId: occasion.id, status: "pending", provider: "upi_p2p" },
+          orderBy: { createdAt: "desc" },
+          take: 40,
+          select: {
+            id: true,
+            amountPaise: true,
+            note: true,
+            createdAt: true,
+            contributor: person,
+          },
+        })
+      ).map((row) => ({
+        id: row.id,
+        amountPaise: row.amountPaise,
+        note: row.note,
+        createdAt: row.createdAt.toISOString(),
+        contributor: {
+          displayName: row.contributor.displayName,
+          handle: row.contributor.handle,
+        },
+      }))
+    : [];
+
   const emailMatches = Boolean(
     viewer?.emailVerified && occasion.honoreeEmail && viewer.email.toLowerCase() === occasion.honoreeEmail,
   );
@@ -235,8 +273,16 @@ export async function getOccasionView(code: string, viewer: PublicUser | null, c
               city: occasion.linkedUser.city,
               hasAvatar: Boolean(occasion.linkedUser.avatarType),
               likes: occasion.linkedUser.likes,
+              acceptsShagun: occasion.linkedUser.acceptsShagun,
             }
           : null,
+      /** Cash blessing CTA when the receiver opted in on their page. */
+      shagunHandle:
+        occasion.linkedUser?.acceptsShagun
+          ? occasion.linkedUser.handle
+          : occasion.honoree?.acceptsShagun
+            ? occasion.honoree.handle
+            : null,
       organizer: { displayName: occasion.organizer.displayName, handle: occasion.organizer.handle },
       status: occasion.status,
       potPrivacy: occasion.potPrivacy,
@@ -251,12 +297,14 @@ export async function getOccasionView(code: string, viewer: PublicUser | null, c
     items,
     breakdown,
     myContributions,
+    pendingConfirm,
+    canConfirmPay,
   };
 }
 
 export async function listOccasionsFor(userId: string) {
   const rows = await prisma.occasionMember.findMany({
-    where: { userId },
+    where: { userId, occasion: { occasionType: { not: "SHAGUN" } } },
     orderBy: { occasion: { eventAt: "asc" } },
     select: {
       role: true,
@@ -312,7 +360,9 @@ export async function createOccasion(input: {
   honoreeEmail: string | null;
   linkedHandle?: string | null;
 }) {
-  const owned = await prisma.occasion.count({ where: { organizerId: input.organizerId } });
+  const owned = await prisma.occasion.count({
+    where: { organizerId: input.organizerId, occasionType: { not: "SHAGUN" } },
+  });
   if (owned >= LIST_CAP) {
     throw new ValidationError(`You can organize ${LIST_CAP} lists. That is the limit for one account.`);
   }
@@ -464,14 +514,24 @@ export async function releaseItem(itemId: string, userId: string, asOrganizer: b
   ]);
 }
 
-export async function markPaid(contributionId: string, paymentId: string) {
+export async function markPaid(
+  contributionId: string,
+  paymentId: string,
+  options?: { allowManual?: boolean },
+) {
   if (!paymentId) throw new ValidationError("A payment id is required.");
   return prisma.$transaction(async (tx) => {
     const existing = await tx.contribution.findUnique({ where: { id: contributionId } });
     if (!existing) throw new NotFoundError("Contribution not found.");
     if (existing.status === "paid") return existing;
     if (existing.status !== "pending") throw new ConflictError("This payment cannot be completed.");
-    if (existing.provider !== "razorpay") throw new ValidationError("This payment has to finish in Razorpay.");
+    if (existing.provider === "razorpay") {
+      // gateway path
+    } else if (existing.provider === "upi_p2p" && options?.allowManual) {
+      // confirmed by organizer/honoree after P2P UPI
+    } else {
+      throw new ValidationError("This payment cannot be completed that way.");
+    }
 
     const updated = await tx.contribution.updateMany({
       where: { id: contributionId, status: "pending" },
@@ -488,7 +548,7 @@ export async function markPaid(contributionId: string, paymentId: string) {
         contributionId: existing.id,
         entryType: "credit",
         amountPaise: existing.amountPaise,
-        note: "Chip-in captured",
+        note: existing.provider === "upi_p2p" ? "P2P UPI confirmed" : "Chip-in captured",
       },
     });
     const occasion = await tx.occasion.findUnique({

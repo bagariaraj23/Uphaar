@@ -10,6 +10,8 @@ import { profileVisibleTo } from "@/lib/visibility";
 import { Shelf } from "@/components/shelf";
 import { Portrait } from "@/components/portrait";
 import { ProfileSkeleton } from "@/components/page-skeleton";
+import { ShagunEnvelope } from "@/components/shagun-envelope";
+import { shagunForProfile } from "@/lib/shagun";
 import { timed } from "@/lib/timing";
 
 export default function ProfilePage({ params }: { params: Promise<{ handle: string }> }) {
@@ -42,6 +44,11 @@ async function ProfileContent({ params }: { params: Promise<{ handle: string }> 
           avatarType: true,
           avatarPublicId: true,
           listed: true,
+          acceptsShagun: true,
+          shagunNote: true,
+          shagunPrivacy: true,
+          shagunOccasionId: true,
+          upiId: true,
           items: {
             where: { occasionId: null, status: { not: "REMOVED" } },
             orderBy: { createdAt: "desc" },
@@ -66,6 +73,7 @@ async function ProfileContent({ params }: { params: Promise<{ handle: string }> 
   if (!user || !(await profileVisibleTo(viewer?.id ?? null, user))) notFound();
   const isSelf = viewer?.id === user.id;
   const birthday = birthdayLabel(user.birthdayDay, user.birthdayMonth);
+  const shagun = await shagunForProfile(user, viewer?.id ?? null);
 
   return (
     <main className="mx-auto max-w-3xl px-5 pb-20">
@@ -95,6 +103,7 @@ async function ProfileContent({ params }: { params: Promise<{ handle: string }> 
         {user.sizes && <Fact label="Sizes" value={user.sizes} empty="" />}
         {user.giftNote && <Fact label="A good gift" value={user.giftNote} empty="" />}
       </dl>
+      <ShagunEnvelope handle={user.handle} displayName={user.displayName} signedIn={Boolean(viewer)} shagun={shagun} />
       <h2 className="mt-12 text-4xl">{isSelf ? "Things you’d love" : "Things they’d love"}</h2>
       <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
         {isSelf

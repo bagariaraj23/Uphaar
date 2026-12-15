@@ -29,12 +29,21 @@ model User {
   avatarType     String   @default("") @map("avatar_type")
   avatarPublicId String   @default("") @map("avatar_public_id")
   listed        Boolean  @default(false)
+  /// Opt-in cash blessing on the person's page. Off by default.
+  acceptsShagun Boolean  @default(false) @map("accepts_shagun")
+  shagunNote    String   @default("") @map("shagun_note")
+  shagunPrivacy PotPrivacy @default(NAMED) @map("shagun_privacy")
+  /// Standing SHAGUN occasion that holds contributions for this person.
+  shagunOccasionId String? @unique @map("shagun_occasion_id")
+  /// UPI VPA for P2P chip-in / Shagun when UPHAAR_PAYMENTS_MODE=p2p.
+  upiId         String   @default("") @map("upi_id")
   createdAt     DateTime @default(now()) @map("created_at")
 
   refreshTokens JWTRefreshToken[]
   organized     Occasion[]       @relation("Organizer")
   honored       Occasion[]       @relation("Honoree")
   linkedLists   Occasion[]       @relation("LinkedProfile")
+  shagunOccasion Occasion?       @relation("ShagunPot", fields: [shagunOccasionId], references: [id], onDelete: SetNull)
   memberships   OccasionMember[]
   items         WishlistItem[]
   claims        Claim[]
@@ -45,6 +54,7 @@ model User {
   plannerRsvps    PlannerRsvp[]
 
   @@index([listed, displayName])
+  @@index([acceptsShagun])
   @@map("users")
 }
 
@@ -90,11 +100,13 @@ model Occasion {
   items         WishlistItem[]
   contributions Contribution[]
   ledger        LedgerEntry[]
+  shagunFor     User?            @relation("ShagunPot")
 
   @@index([organizerId, createdAt])
   @@index([honoreeId])
   @@index([honoreeEmail])
   @@index([linkedUserId])
+  @@index([occasionType, status])
   @@map("occasions")
 }
 
@@ -212,6 +224,8 @@ enum OccasionType {
   HOUSEWARMING
   WISHLIST
   FUND
+  /// Standing personal cash blessing pot, one per person who opts in.
+  SHAGUN
 }
 
 enum OccasionSetting {

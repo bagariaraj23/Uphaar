@@ -6,6 +6,8 @@ import { blockedOrigin, error, fromError, json } from "@/lib/http";
 import { cleanText, safeHttpUrl } from "@/lib/security";
 import { birthdayFields } from "@/lib/profile";
 import { listOccasionsFor } from "@/lib/occasions";
+import { setShagunSettings, shagunForProfile } from "@/lib/shagun";
+import { cleanUpiId } from "@/lib/upi";
 
 const patchSchema = z.object({
   displayName: z.string().trim().min(2).max(60).optional(),
@@ -18,22 +20,43 @@ const patchSchema = z.object({
   birthdayDay: z.number().int().min(1).max(31).nullable().optional(),
   birthdayMonth: z.number().int().min(1).max(12).nullable().optional(),
   listed: z.boolean().optional(),
+  acceptsShagun: z.boolean().optional(),
+  shagunNote: z.string().max(280).optional(),
+  shagunPrivacy: z.enum(["NAMED", "ANONYMOUS"]).optional(),
+  upiId: z.string().max(320).optional(),
 });
 
 export async function GET(request: Request) {
   const viewer = await getViewer(request);
   if (!viewer) return error("Sign in to see your page.", 401);
-  const [occasions, wishes] = await Promise.all([
+  const row = await prisma.user.findUnique({
+    where: { id: viewer.id },
+    select: {
+      id: true,
+      handle: true,
+      displayName: true,
+      acceptsShagun: true,
+      shagunNote: true,
+      shagunPrivacy: true,
+      shagunOccasionId: true,
+      upiId: true,
+    },
+  });
+  const [occasions, wishes, shagun] = await Promise.all([
     listOccasionsFor(viewer.id),
     prisma.wishlistItem.findMany({
       where: { ownerId: viewer.id, occasionId: null, status: { not: "REMOVED" } },
       orderBy: { createdAt: "desc" },
     }),
+    row
+      ? shagunForProfile(row, viewer.id)
+      : Promise.resolve({ accepts: false as const }),
   ]);
   return json({
     user: viewer,
     occasions,
     wishes: wishes.map((wish) => ({ ...wish, url: safeHttpUrl(wish.url) ?? "" })),
+    shagun,
   });
 }
 
@@ -52,22 +75,46 @@ export async function PATCH(request: Request) {
       return fromError(err);
     }
   }
-  const user = await prisma.user.update({
-    where: { id: viewer.id },
-    data: {
-      displayName: parsed.data.displayName ? cleanText(parsed.data.displayName, 60) : undefined,
-      bio: parsed.data.bio !== undefined ? cleanText(parsed.data.bio, 280) : undefined,
-      likes: parsed.data.likes !== undefined ? cleanText(parsed.data.likes, 280) : undefined,
-      dislikes: parsed.data.dislikes !== undefined ? cleanText(parsed.data.dislikes, 280) : undefined,
-      sizes: parsed.data.sizes !== undefined ? cleanText(parsed.data.sizes, 120) : undefined,
-      city: parsed.data.city !== undefined ? cleanText(parsed.data.city, 80) : undefined,
-      giftNote: parsed.data.giftNote !== undefined ? cleanText(parsed.data.giftNote, 240) : undefined,
-      listed: parsed.data.listed,
-      ...birthday,
-    },
-    select: sessionUserSelect,
-  });
-  forgetViewer(user.id);
-  await cacheDel(`profile:${user.handle}`);
-  return json({ user: toPublicUser(user) });
+  try {
+    let upiId: string | undefined;
+    if (parsed.data.upiId !== undefined) {
+      upiId = cleanUpiId(parsed.data.upiId);
+    }
+    // Persist UPI before Shagun opt-in so p2p mode can require it.
+    if (upiId !== undefined) {
+      await prisma.user.update({ where: { id: viewer.id }, data: { upiId } });
+      forgetViewer(viewer.id);
+    }
+    if (
+      parsed.data.acceptsShagun !== undefined ||
+      parsed.data.shagunNote !== undefined ||
+      parsed.data.shagunPrivacy !== undefined
+    ) {
+      await setShagunSettings(viewer.id, {
+        acceptsShagun: parsed.data.acceptsShagun ?? viewer.acceptsShagun,
+        shagunNote: parsed.data.shagunNote,
+        shagunPrivacy: parsed.data.shagunPrivacy,
+      });
+    }
+    const user = await prisma.user.update({
+      where: { id: viewer.id },
+      data: {
+        displayName: parsed.data.displayName ? cleanText(parsed.data.displayName, 60) : undefined,
+        bio: parsed.data.bio !== undefined ? cleanText(parsed.data.bio, 280) : undefined,
+        likes: parsed.data.likes !== undefined ? cleanText(parsed.data.likes, 280) : undefined,
+        dislikes: parsed.data.dislikes !== undefined ? cleanText(parsed.data.dislikes, 280) : undefined,
+        sizes: parsed.data.sizes !== undefined ? cleanText(parsed.data.sizes, 120) : undefined,
+        city: parsed.data.city !== undefined ? cleanText(parsed.data.city, 80) : undefined,
+        giftNote: parsed.data.giftNote !== undefined ? cleanText(parsed.data.giftNote, 240) : undefined,
+        listed: parsed.data.listed,
+        ...birthday,
+      },
+      select: sessionUserSelect,
+    });
+    forgetViewer(user.id);
+    await cacheDel(`profile:${user.handle}`);
+    return json({ user: toPublicUser(user) });
+  } catch (err) {
+    return fromError(err);
+  }
 }

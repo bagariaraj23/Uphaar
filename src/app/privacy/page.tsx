@@ -9,7 +9,7 @@ export default function PrivacyPage() {
     <ProsePage
       kicker="Privacy"
       title="What Uphaar keeps, and who can see it"
-      lede="6 December 2026. Uphaar is a shared list for a gift. It is not a shop."
+      lede="15 December 2026. Uphaar is a shared list for a gift, a cash blessing, a private swap, and a gathering plan. It is not a shop."
     >
       <ProseSection title="Your account">
         <p>An account holds your name, email, a password that is stored as a hash, and a handle that becomes your page address. Uphaar does not ask for a birth year.</p>
@@ -26,14 +26,25 @@ export default function PrivacyPage() {
         <p>Anyone with the list link can read it. The person the list is for sees that a gift is taken, not who claimed it. The person who made the list for them sees the name, so they can run the day. On a list you made for yourself, you do not see who claimed. A secret swap or a kitty hides the name from everyone.</p>
         <p>A claim is a reservation. It tells the list that this gift is spoken for. Uphaar does not buy the product, charge you for it, or share your account with the shop. The purchase happens on the shop, when you choose to make it.</p>
       </ProseSection>
-      <ProseSection title="The pot">
-        <p>A chip-in stays unpaid until Razorpay confirms the payment. Uphaar does not store a card number. On a named pot, the person receiving sees who paid and how much. On an anonymous pot, they do not, and neither does the person who made the list.</p>
+      <ProseSection title="The pot and Shagun">
+        <p>By default, chip-ins and Shagun are peer-to-peer UPI: the gifter pays the receiver’s UPI id in an app such as GPay or PhonePe. Uphaar stores a pending amount, then the organizer or receiver marks it received after they see the credit. Uphaar does not see the bank transfer and does not store card numbers.</p>
+        <p>If the server is switched to Razorpay mode, payments go through Razorpay Checkout into Uphaar’s merchant account instead, and stay unpaid until Razorpay confirms them.</p>
+        <p>On a named pot or named Shagun, the person receiving sees who paid and how much once confirmed. On an anonymous pot or anonymous Shagun, they do not. Shagun is off until you turn it on and, in P2P mode, add a UPI id. Closing the envelope stops new blessings; it does not pay out. Standing Shagun envelopes are not shown in your ordinary list of occasions.</p>
+      </ProseSection>
+      <ProseSection title="Secret Santa">
+        <p>A Secret Santa event keeps membership, clues, and the draw inside that event. You only learn your own giftee. Uphaar does not show the full pairing list to members or to the organizer until Reveal Day. The giftee sees a codename for clues, not the Santa’s real name, until then. Only the Santa sees the giftee’s wishlist for that event. Joining a Santa does not put anyone on People.</p>
+      </ProseSection>
+      <ProseSection title="Event Planner">
+        <p>A planner event stores the host, title, time, place, note, RSVP answers, agenda items, and tasks the host adds. Guests who have the code or link can open it when signed in. Capacity and plus-ones are stored so the host can plan the room. Linking a gift list only attaches a list the host already organizes.</p>
+      </ProseSection>
+      <ProseSection title="Festival looks">
+        <p>Uphaar may apply a seasonal look from a festival calendar (for example Christmas or Diwali) and remember your choice of classic, light, or dark on the device. That preference is presentation only. It is not used to decide who can see your data.</p>
       </ProseSection>
       <ProseSection title="Photos">
         <p>A profile photo and a product photo that Uphaar keeps are copies on Uphaar. Location data is stripped before they are stored. When a shop sends no picture, the product keeps the link and waits for a photo you add.</p>
       </ProseSection>
       <ProseSection title="What Uphaar does not do">
-        <p>Uphaar does not sell your page, your list, or your email. Search when you link a person returns a name and a handle, not an email. There is no public catalog of products for strangers to browse.</p>
+        <p>Uphaar does not sell your page, your list, or your email. Search when you link a person returns a name and a handle, not an email. There is no public catalog of products for strangers to browse. Uphaar does not pay out Shagun or chip-ins to a bank account in this product.</p>
         <p>
           The rules for using the product are in the <Link href="/terms" className="underline underline-offset-4">terms</Link>.
           Common questions are in the <Link href="/faq" className="underline underline-offset-4">FAQ</Link>.

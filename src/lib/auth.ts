@@ -44,6 +44,10 @@ export const publicUserSelect = {
   avatarType: true,
   avatarPublicId: true,
   listed: true,
+  acceptsShagun: true,
+  shagunNote: true,
+  shagunPrivacy: true,
+  upiId: true,
   accountReady: true,
   emailVerified: true,
   createdAt: true,
@@ -76,6 +80,10 @@ export type PublicUser = {
   /** Cloudinary public id when the photo lives there; empty when bytes stay in the database. */
   avatarPublicId: string;
   listed: boolean;
+  acceptsShagun: boolean;
+  shagunNote: string;
+  shagunPrivacy: "NAMED" | "ANONYMOUS";
+  upiId: string;
   accountReady: boolean;
   emailVerified: boolean;
   hasPassword: boolean;
@@ -99,6 +107,10 @@ export function toPublicUser(user: {
   avatarPublicId?: string;
   hasAvatar?: boolean;
   listed?: boolean;
+  acceptsShagun?: boolean;
+  shagunNote?: string;
+  shagunPrivacy?: "NAMED" | "ANONYMOUS";
+  upiId?: string;
   accountReady?: boolean;
   emailVerified?: boolean;
   passwordHash?: string | null;
@@ -122,6 +134,10 @@ export function toPublicUser(user: {
     hasAvatar: user.hasAvatar ?? Boolean(user.avatarType),
     avatarPublicId: user.avatarPublicId ?? "",
     listed: user.listed ?? false,
+    acceptsShagun: user.acceptsShagun ?? false,
+    shagunNote: user.shagunNote ?? "",
+    shagunPrivacy: user.shagunPrivacy ?? "NAMED",
+    upiId: user.upiId ?? "",
     accountReady: user.accountReady ?? true,
     emailVerified: user.emailVerified ?? Boolean(user.googleSub),
     hasPassword: user.hasPassword ?? Boolean(user.passwordHash),

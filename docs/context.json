@@ -4,24 +4,24 @@
         "tagline": "Gifting, sorted",
         "repository": "https://github.com/bagariaraj23/Uphaar",
         "liveUrl": "https://uphaar.apps.grok.bot",
-        "workspacePath": "/workspace",
-        "generatedAt": "2026-12-12",
-        "description": "Shared gifting for India. A person has a public page (/u/handle) with a shelf of things they would love, and can create or join occasion lists for birthdays, weddings, farewells, swaps, and chip-in funds. Paste a shop link; when the shop sends a preview the name, photo, and price fill in. Someone claims a gift so it is not bought twice. The purchase happens on the shop. Chip-ins stay pending until Razorpay confirms them. Website (Next.js) and Flutter phone app share one JWT API, Neon Postgres, optional Upstash Redis, and optional Cloudinary private media. Secret Santa (random draw, anonymous clues, guess-your-Santa, Reveal Day), a Christmas look, dark mode, and WhatsApp-shareable join links that open the app or the website were added in PR #26.",
-        "lastPRReviewed": "PR #25 merged to main on 2026-12-12 (mobile UX polish: cache-first launch, light/dark, roomier forms, logout in the profile top bar). PR #26 (open, branch feat/secret-santa) adds Secret Santa end to end on API, Flutter app and website, deep links, Christmas Cheer theme, and the website dark mode. Earlier production merges: #22 empty home/nav feedback/Apple+Amazon unfurl, Neon (#13), Upstash (#14), Cloudinary (#17), address hardening and mobile distribution (#19), origin allow (#20), Redis fallback (#21), Google sign-in (#11), profile/shelf/product-link stack (#2-#6).",
+        "vercelUrl": "https://uphaar-nine.vercel.app",
+        "workspacePath": "/Users/rajbagaria/Desktop/Uphaar",
+        "generatedAt": "2026-12-15",
+        "description": "Shared gifting for India. A person has a public page (/u/handle) with a shelf of things they would love, and can create or join occasion lists for birthdays, weddings, farewells, swaps, and chip-in funds. Paste a shop link; when the shop sends a preview the name, photo, and price fill in. Someone claims a gift so it is not bought twice. The purchase happens on the shop. Chip-ins stay pending until Razorpay confirms them. Opt-in Shagun cash blessings sit on the person’s page (standing SHAGUN envelope) with Or send Shagun on gift lists. Website (Next.js) and Flutter phone app share one JWT API, Neon Postgres, optional Upstash Redis, and optional Cloudinary private media. Live product also includes Secret Santa, festival-driven themes with a centre festival/planner tab, an Event Planner (RSVP/agenda/tasks), Christmas and dark looks, deep links, and Vercel Functions pinned to Singapore (sin1) next to Neon ap-southeast-1.",
+        "lastPRReviewed": "PR #27 merged 2026-12-14 (festival themes, festival-driven centre button, Event Planner). PR #26 merged same day (Secret Santa, deep links, Christmas + dark). Perf commit a24c1c1 on main: signed Cloudinary URLs on authorised pages, parallel RSC queries, peopleFor rewrite, vercel.json regions sin1. Earlier: #25 mobile UX polish, #22 empty home/nav, Neon (#13), Upstash (#14), Cloudinary (#17), Google (#11), profile/shelf stack (#2-#6).",
         "recentProductionPRs": [
+            "https://github.com/bagariaraj23/Uphaar/pull/27",
             "https://github.com/bagariaraj23/Uphaar/pull/26",
             "https://github.com/bagariaraj23/Uphaar/pull/25",
+            "https://github.com/bagariaraj23/Uphaar/pull/24",
             "https://github.com/bagariaraj23/Uphaar/pull/22",
             "https://github.com/bagariaraj23/Uphaar/pull/21",
             "https://github.com/bagariaraj23/Uphaar/pull/20",
             "https://github.com/bagariaraj23/Uphaar/pull/19",
             "https://github.com/bagariaraj23/Uphaar/pull/17",
-            "https://github.com/bagariaraj23/Uphaar/pull/16",
             "https://github.com/bagariaraj23/Uphaar/pull/14",
             "https://github.com/bagariaraj23/Uphaar/pull/13",
             "https://github.com/bagariaraj23/Uphaar/pull/11",
-            "https://github.com/bagariaraj23/Uphaar/pull/10",
-            "https://github.com/bagariaraj23/Uphaar/pull/9",
             "https://github.com/bagariaraj23/Uphaar/pull/6",
             "https://github.com/bagariaraj23/Uphaar/pull/5",
             "https://github.com/bagariaraj23/Uphaar/pull/4",
@@ -34,22 +34,23 @@
         "backend": {
             "framework": "Next.js 15.5 App Router",
             "language": "TypeScript",
-            "ui": "React 19, Tailwind CSS 4, Base UI / shadcn-style primitives. Theme tokens are CSS variables with four combinations: Classic and Christmas, each light and dark (class .dark on <html>, data-look attribute, cookie uphaar_look and localStorage uphaar_mode, inline script prevents a flash). Christmas is the default in December.",
+            "ui": "React 19, Tailwind CSS 4, Base UI / shadcn-style primitives. Theme tokens are CSS variables; look is festival-driven via data-look (classic or active festival id) plus light/dark (class .dark, cookie uphaar_look, localStorage uphaar_mode, inline script prevents a flash). Festivals live in festivals/festivals.json; out of season the Event Planner is front and centre.",
             "apiStyle": "REST via App Router route handlers under /api",
             "orm": "Prisma 5",
             "database": "PostgreSQL (local Docker or Neon). Runtime prefers UPHAAR_DATABASE_URL over platform DATABASE_URL",
             "auth": "JWT access cookie uphaar_access (15 min) + refresh cookie uphaar_refresh (30 days, hashed in jwt_refresh_tokens). Bearer accepted for the Flutter client. Google ID token verified server-side",
             "cache": "Two-tier: in-memory Map plus Upstash Redis REST when UPSTASH_REDIS_REST_* or REDIS_REST_* are set. Rate limits use @upstash/ratelimit with memory fallback",
-            "media": "Profile and product photos: Cloudinary private assets in folder Uphaar when CLOUDINARY_* are set; otherwise bytes in Postgres. Delivery is always through Uphaar routes with short-lived signed URLs or raw bytes after a visibility check",
-            "payments": "Razorpay orders + Checkout + webhook signature. Chip-ins stay pending until verified",
+            "media": "Profile and product photos: Cloudinary private assets in folder Uphaar when CLOUDINARY_* are set; otherwise bytes in Postgres. Authorised pages prefer short-lived signed Cloudinary URLs in the HTML; gated /api/.../avatar and /api/items/.../image remain as fallback with brief private redirect caching",
+            "payments": "UPHAAR_PAYMENTS_MODE env toggle (default p2p). p2p: gifter pays receiver UPI via upi:// deep link; organizer/honoree POST /api/contributions/[id]/confirm. razorpay: Orders + Checkout into merchant + verify/webhook. Chip-ins and Shagun. Settle closes envelope only — no Route/KYC payout"
             "realtime": "None. No WebSocket server",
-            "monitoring": "GET /api/health reports database, store (neon|platform), payments, cache, media"
+            "monitoring": "GET /api/health reports database, store (neon|cursor), payments, cache, media. Optional UPHAAR_TIMING=1 logs server step timings",
+            "hostingNote": "Primary published app remains Grok Build (uphaar.apps.grok.bot). Also deployed on Vercel (uphaar-nine.vercel.app) with vercel.json regions [sin1] colocated with Neon aws-ap-southeast-1"
         },
         "mobile": {
             "framework": "Flutter",
             "packageId": "app.uphaar.uphaar",
-            "stateManagement": "Provider / ChangeNotifier (AuthProvider)",
-            "navigation": "GoRouter. AppShell bottom bar has 5 tabs: Lists, Create, Santa (raised, exactly centred), People, You. Event, create and list screens sit outside the shell. Shared links /s/:code redirect to /santa/:code; signed-out visitors go to /login?next=... and return to the link after sign-in (only /o/, /s/, /santa/ paths are accepted as next).",
+            "stateManagement": "Provider / ChangeNotifier (AuthProvider, FestivalProvider)",
+            "navigation": "GoRouter. AppShell bottom bar has 5 tabs: Lists, Create, centre festival button (or Event Planner out of season), People, You. Event, Santa, planner, create and list screens sit outside the shell. Shared links /s/:code redirect to /santa/:code; signed-out visitors go to /login?next=... and return after sign-in (safe next paths only).",
             "network": "Dio with access Bearer, single-flight refresh on 401, secure storage on phones and shared_preferences on web",
             "googleSignIn": "google_sign_in with serverClientId = GOOGLE_CLIENT_ID (web client). Sends only idToken to POST /api/auth/google",
             "distribution": "Android APK to Firebase App Distribution (project uphaar-3f85b) through .github/workflows/mobile-distribute.yml or mobile/scripts/distribute_android.sh; iOS to TestFlight when Apple secrets exist",
@@ -136,7 +137,12 @@
             "SantaEvent",
             "SantaMember",
             "SantaAssignment",
-            "SantaClue"
+            "SantaClue",
+            "PlannerEvent",
+            "PlannerRsvp",
+            "PlannerAgendaItem",
+            "PlannerTask",
+            "IdempotencyKey"
         ],
         "importantEnums": [
             "OccasionType",
@@ -149,7 +155,9 @@
             "ItemStatus",
             "PriceBand",
             "SantaStatus",
-            "SantaMemberStatus"
+            "SantaMemberStatus",
+            "PlannerKind",
+            "RsvpStatus"
         ],
         "notableSchemaTraits": [
             "User has handle, profile fields (bio, likes, dislikes, sizes, city, giftNote), birthdayDay/Month without year, listed flag for discoverability, googleSub, accountReady, sessionVersion, optional passwordHash",
@@ -175,7 +183,9 @@
             "unfurl (shop link preview)",
             "item images",
             "health",
-            "santa (events, join, leave, invite, draw, members, clues, guess, reveal, cancel)"
+            "festival (active festival resolution)",
+            "santa (events, join, leave, invite, draw, members, clues, guess, reveal, cancel)",
+            "planner (events, RSVP, agenda, tasks, calendar ICS)"
         ],
         "keyFlows": {
             "emailSignupLogin": "POST /api/auth/signup then login. Access+refresh cookies for the website; JSON tokens also returned for Flutter. Production requires JWT_SECRET and JWT_REFRESH_SECRET length >= 32",
@@ -810,13 +820,31 @@
             "Leave before the draw; organizer removes someone after the draw and the loop heals; cancel deletes pairs and clues"
         ],
         "themingAndLinks": [
-            "Christmas Cheer look on the website and the app, default in December, switchable any time",
-            "Website and app both follow light/dark",
+            "Festival-driven looks from festivals/festivals.json (Christmas, Diwali, etc.); classic when none is in season",
+            "Website and app both follow light/dark; festive look cookie uphaar_look",
             "Shared links open the app when installed and the website otherwise"
+        ],
+        "eventPlanner": [
+            "Organizer creates a planner event with startsAt, place, note; guests RSVP",
+            "Agenda items and tasks on the board; ICS calendar download",
+            "Web /events, /e/[code]; API /api/planner..."
+        ],
+        "performance": [
+            "Vercel Functions region sin1 (Singapore) next to Neon ap-southeast-1",
+            "Signed Cloudinary URLs embedded after access checks; fewer image API 302s",
+            "peopleFor uses indexed membership lookups; page data fetched in parallel where independent"
         ]
     },
     "prTracking": {
         "merged": [
+            {
+                "number": 27,
+                "title": "Festival themes, festival-driven centre button, and Event Planner"
+            },
+            {
+                "number": 26,
+                "title": "Secret Santa on app and web, deep links, Christmas and dark themes"
+            },
             {
                 "number": 25,
                 "title": "Mobile UX polish: faster launch, dark mode, roomier forms, sign-out in the top bar"
@@ -890,43 +918,42 @@
                 "title": "Let the landing lean, and stamp a gift when it is taken"
             }
         ],
-        "open": [
-            {
-                "number": 26,
-                "title": "Secret Santa, a 5-tab bar with Santa in the centre, deep links, and a Christmas theme (app and website)"
-            }
-        ]
+        "open": []
     },
     "implementationStatus": {
-        "overallCompletion": "Core gifting product is live on https://uphaar.apps.grok.bot with website + Flutter clients, Neon, Redis, Cloudinary, Razorpay hooks, and Google sign-in",
+        "overallCompletion": "Core gifting + Shagun envelope + Secret Santa + festival themes + Event Planner on web and app; Neon, Redis, Cloudinary, Razorpay hooks, Google sign-in; Vercel sin1",
         "completedFeatures": [
             "Auth (email + Google + complete-account)",
             "Personal page and shelf",
             "Occasion create/board/claim/settle",
-            "Chip-in via Razorpay",
+            "Chip-in via Razorpay (occasion pots only)",
             "Product unfurl and photo keep",
             "People search",
             "Empty home and nav UX feedback",
             "Mobile distribution workflow scaffolding",
             "Mobile UX polish (#25)",
-            "Secret Santa on API, app and website (#26, open)",
-            "Christmas Cheer look and website dark mode (#26, open)",
-            "Deep links and WhatsApp sharing (#26, open)"
+            "Secret Santa on API, app and website (#26)",
+            "Festival themes and festival-driven centre button (#27)",
+            "Event Planner with RSVP, agenda, tasks, ICS (#27)",
+            "Deep links and WhatsApp sharing (#26)",
+            "Vercel sin1 + signed Cloudinary image delivery (a24c1c1)"
         ],
         "inProgressFeatures": [
             "Android Firebase fingerprint + google-services.json OAuth population for phone Google sign-in",
             "Publish the signing fingerprint and Apple Team ID for verified links"
         ],
         "plannedFeatures": [
-            "Security-note fixes for next= and release-notes shell",
-            "Deeper Flutter parity"
+            "Shagun MVP on web + app (opt-in, /u envelope, list CTA, settle) — see shagunProductDesign; payout still deferred",
+            "Mobile Razorpay Checkout parity (chip-in currently finishes on the website)",
+            "Deeper Flutter parity",
+            "Secret Santa reminders once a scheduler exists"
         ],
-        "totalPRs": 26,
-        "mergedPRs": 18,
-        "openPRs": 1,
+        "totalPRs": 27,
+        "mergedPRs": 20,
+        "openPRs": 0,
         "mainBranchStable": true,
-        "activeStack": "main at b595407 (merge of #25); feature branch feat/secret-santa (PR #26)",
-        "notes": "Auto-Publish on: merging to main updates the live app. Non-main publish-app builds previews only"
+        "activeStack": "main at a24c1c1 (perf after #27/#26)",
+        "notes": "Grok Build Auto-Publish from main; Vercel project also deploys from main (sin1). Razorpay often reports payments:off until keys are set"
     },
     "hotspotsForFurtherDeepDive": [
         "src/lib/occasions.ts privacy matrix for pot and claims",
@@ -936,11 +963,13 @@
         "markPaid/claimItem anonymity edge cases noted in earlier security review",
         "Avatar/item upload size checked after formData buffer",
         "Flutter occasion_screen chip-in vs website Checkout parity",
-        "AccountGate + middleware refresh interaction on stale access tokens"
+        "AccountGate + middleware refresh interaction on stale access tokens",
+        "Shagun has no bank/UPI payout yet — settle only closes the envelope on Uphaar"
     ],
     "productionOps": {
-        "hosting": "Cursor / Grok Build Apps (public slug uphaar)",
+        "hosting": "Cursor / Grok Build Apps (public slug uphaar) plus Vercel project uphaar (sin1)",
         "liveUrl": "https://uphaar.apps.grok.bot",
+        "vercelUrl": "https://uphaar-nine.vercel.app",
         "secretsBound": [
             "UPHAAR_DATABASE_URL",
             "UPHAAR_DIRECT_URL",
@@ -950,22 +979,44 @@
             "CLOUDINARY_*",
             "GOOGLE_CLIENT_ID",
             "GOOGLE_ADDITIONAL_CLIENT_IDS",
-            "RAZORPAY_*"
+            "RAZORPAY_*",
+            "ANDROID_APP_SHA256_FINGERPRINTS",
+            "APPLE_TEAM_ID"
         ],
         "healthEndpoint": "/api/health",
         "firebase": "uphaar-3f85b for Android App Distribution",
-        "publishModel": "Merge to main with Auto-Publish; preview builds from feature branches"
+        "publishModel": "Merge to main updates Grok Build Auto-Publish and Vercel production when linked"
     },
     "nextFeaturePipeline": {
-        "updatedAt": "2026-12-12",
+        "updatedAt": "2026-12-15",
         "priorityOrder": [
-            "Merge PR #26, then set ANDROID_APP_SHA256_FINGERPRINTS and APPLE_TEAM_ID on the published app",
-            "Add the iOS Associated Domains entitlement",
+            "Mobile Razorpay Checkout so chip-in/Shagun finishes in the app",
+            "Set ANDROID_APP_SHA256_FINGERPRINTS and APPLE_TEAM_ID; iOS Associated Domains",
+            "Optional: earmark Shagun toward a shelf wish",
+            "Later: real payout (Razorpay Route / UPI) — compliance gate",
             "Secret Santa reminders once a scheduler exists",
-            "Commit google-services.json under mobile/android/app after SHA fingerprints",
-            "Finish Android App Distribution secrets and first tester build",
-            "Fix low security notes (next= and workflow notes) in a later publish",
             "Expand Flutter shelf/People parity with the website"
+        ]
+    },
+    "shagunProductDesign": {
+        "updatedAt": "2026-12-15",
+        "status": "mvp implemented on cursor/shagun-mvp (web + Flutter); smoke: node scripts/shagun-smoke.mjs",
+        "problem": "Friends often want to send cash (shagun) instead of buying a listed gift.",
+        "principle": "Shagun is an envelope beside gifts, not a crowdfunding page. Opt-in for the receiver. Honest that Uphaar holds the pot until they settle (MVP has no bank payout).",
+        "mvp": [
+            "Receiver toggles Accept Shagun on /me (web + app)",
+            "Standing SHAGUN occasion linked via users.shagun_occasion_id; excluded from ordinary list",
+            "Send Shagun on /u/handle and People profile sheet when enabled",
+            "On /o/{code}: Or send Shagun when the receiver has Shagun on",
+            "POST /api/shagun + /api/shagun/settle; Razorpay reuse; chips ₹501 / ₹1101 / ₹2101",
+            "Named or anonymous privacy; settle sets acceptsShagun false"
+        ],
+        "nonGoalsMvp": [
+            "Automatic UPI/bank payout",
+            "Guest checkout without sign-in",
+            "In-app Razorpay Checkout (still finishes on website)",
+            "Tipping the platform",
+            "Replacing FUND occasions"
         ]
     },
     "secretSanta": {
@@ -998,17 +1049,17 @@
     },
     "theming": {
         "looks": [
-            "Classic (Warm Editorial on the app)",
-            "Christmas Cheer"
+            "Classic",
+            "Festival looks driven by festivals/festivals.json (Christmas, Diwali, and others when in season)"
         ],
         "modes": [
             "Light",
             "Dark",
             "Auto (follows the device)"
         ],
-        "defaults": "Christmas Cheer in December and on 1 January (India time) until a look is saved; light/dark follows the device until chosen",
-        "app": "UphaarPalette per look and brightness; screens use the palette from the theme so every look and mode works",
-        "web": "CSS variables on :root, html[data-look=christmas], html.dark and html.dark[data-look=christmas]; contrast of the key pairs is at least 4.5:1 (7:1 for body text) in all four combinations"
+        "defaults": "Active festival look when in season (India time) until classic is chosen; light/dark follows the device until chosen. Out of season the Event Planner is the centre affordance",
+        "app": "UphaarPalette + FestivalProvider; centre tab mirrors the festival or planner",
+        "web": "CSS variables via festivalCss / data-look; html.dark for mode"
     },
     "screenshots": "~/Desktop/uphaar-screens/index.html: every Santa screen for app, web and mobile web, in Normal and Christmas looks, light and dark",
     "security": {

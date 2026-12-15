@@ -1,12 +1,37 @@
 import { createHmac } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { markPaid } from "@/lib/occasions";
-import { ExternalServiceError, NotFoundError, ValidationError } from "@/lib/errors";
+import { AuthorizationError, ExternalServiceError, NotFoundError, ValidationError } from "@/lib/errors";
+import { paymentsMode } from "@/lib/payments-mode";
 import { safeEqual } from "@/lib/security";
+import { assertUpiId, upiPayUri } from "@/lib/upi";
 
+/**
+ * Razorpay Checkout collects into the Uphaar merchant account when
+ * UPHAAR_PAYMENTS_MODE=razorpay and keys are set. Default mode is p2p:
+ * gifter opens a UPI app to the receiver's VPA; organizer/honoree confirms.
+ */
 export function razorpayReady() {
   return Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
 }
+
+export type StartContributionResult =
+  | {
+      mode: "razorpay";
+      contributionId: string;
+      amountPaise: number;
+      keyId: string;
+      orderId: string;
+    }
+  | {
+      mode: "upi_p2p";
+      contributionId: string;
+      amountPaise: number;
+      upiId: string;
+      payeeName: string;
+      payUri: string;
+      note: string;
+    };
 
 export async function startContribution(input: {
   occasionId: string;
@@ -14,9 +39,46 @@ export async function startContribution(input: {
   amountPaise: number;
   note: string;
   itemId: string | null;
-}) {
+  /** Receiver VPA + display name; required in p2p mode. */
+  payee?: { upiId: string; displayName: string };
+}): Promise<StartContributionResult> {
+  const mode = paymentsMode();
+
+  if (mode === "p2p") {
+    if (!input.payee?.upiId) {
+      throw new ValidationError("They have not added a UPI id yet, so P2P pay cannot start.");
+    }
+    const upiId = assertUpiId(input.payee.upiId);
+    const contribution = await prisma.contribution.create({
+      data: {
+        occasionId: input.occasionId,
+        contributorId: input.userId,
+        amountPaise: input.amountPaise,
+        note: input.note,
+        itemId: input.itemId,
+        provider: "upi_p2p",
+        status: "pending",
+      },
+    });
+    const payUri = upiPayUri({
+      upiId,
+      payeeName: input.payee.displayName,
+      amountPaise: input.amountPaise,
+      note: input.note || "Uphaar",
+    });
+    return {
+      mode: "upi_p2p",
+      contributionId: contribution.id,
+      amountPaise: contribution.amountPaise,
+      upiId,
+      payeeName: input.payee.displayName,
+      payUri,
+      note: input.note,
+    };
+  }
+
   if (!razorpayReady()) {
-    throw new ExternalServiceError("Payments are not connected yet. A chip-in is not recorded until Razorpay confirms it.");
+    throw new ExternalServiceError("Payments are not connected yet. Set Razorpay keys or use UPHAAR_PAYMENTS_MODE=p2p.");
   }
 
   const contribution = await prisma.contribution.create({
@@ -67,7 +129,7 @@ export async function startContribution(input: {
     data: { providerOrderId: order.id },
   });
   return {
-    mode: "razorpay" as const,
+    mode: "razorpay",
     contributionId: contribution.id,
     amountPaise: contribution.amountPaise,
     keyId,
@@ -88,6 +150,9 @@ export async function confirmRazorpay(input: {
   signature: string;
   userId: string;
 }) {
+  if (paymentsMode() !== "razorpay") {
+    throw new ValidationError("Razorpay confirm is off. This server is in P2P UPI mode.");
+  }
   if (!verifyRazorpaySignature(input.orderId, input.paymentId, input.signature)) {
     throw new ValidationError("Payment signature did not match.");
   }
@@ -102,4 +167,26 @@ export function verifyWebhook(rawBody: string, signature: string | null) {
   if (!secret || !signature) return false;
   const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
   return safeEqual(expected, signature);
+}
+
+/** Organizer or honoree confirms a P2P UPI chip-in / Shagun after they see it in their UPI app. */
+export async function confirmUpiP2pReceived(contributionId: string, confirmerId: string) {
+  const row = await prisma.contribution.findUnique({
+    where: { id: contributionId },
+    include: {
+      occasion: { select: { organizerId: true, honoreeId: true, status: true, occasionType: true } },
+    },
+  });
+  if (!row) throw new NotFoundError("That chip-in was not found.");
+  if (row.provider !== "upi_p2p") throw new ValidationError("Only P2P UPI chip-ins are confirmed this way.");
+  if (row.status === "paid") return row;
+  if (row.status !== "pending") throw new ValidationError("This chip-in cannot be confirmed.");
+  if (row.occasion.status === "SETTLED") throw new ValidationError("This list is already closed.");
+
+  const allowed =
+    row.occasion.organizerId === confirmerId ||
+    row.occasion.honoreeId === confirmerId;
+  if (!allowed) throw new AuthorizationError("Only the organizer or the receiver can confirm they got the money.");
+
+  return markPaid(row.id, `upi_manual:${confirmerId}:${Date.now()}`, { allowManual: true });
 }
