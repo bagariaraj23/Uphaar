@@ -79,17 +79,23 @@ class _PlannerScreenState extends State<PlannerScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Row(
-          mainAxisSize: MainAxisSize.min,
           children: [
             Text(planner.emoji, style: const TextStyle(fontSize: 22)),
             const SizedBox(width: 10),
-            Text(planner.tab),
+            Flexible(
+              child: Text(
+                planner.tab,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
       ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
+          clipBehavior: Clip.hardEdge,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(22, 8, 22, 32),
           children: [

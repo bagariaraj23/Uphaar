@@ -200,6 +200,7 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
             RefreshIndicator(
               onRefresh: _load,
               child: ListView(
+                clipBehavior: Clip.hardEdge,
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(22, 8, 22, 40),
                 children: [
@@ -1143,17 +1144,26 @@ class _SantaEventScreenState extends State<SantaEventScreen> {
             ),
           )
         else if (s['canGuess'] == true) ...[
-          DropdownButtonFormField<String>(
-            initialValue: _guessHandle,
-            decoration: const InputDecoration(labelText: 'I think it is…'),
-            items: [
-              for (final m in others)
-                DropdownMenuItem(
-                  value: m['handle'] as String,
-                  child: Text(m['displayName'] as String),
-                ),
-            ],
-            onChanged: (v) => setState(() => _guessHandle = v),
+          ClipRect(
+            child: RepaintBoundary(
+              child: DropdownButtonFormField<String>(
+                key: const ValueKey('santa-guess'),
+                value: _guessHandle,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'I think it is…'),
+                items: [
+                  for (final m in others)
+                    DropdownMenuItem(
+                      value: m['handle'] as String,
+                      child: Text(
+                        m['displayName'] as String,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (v) => setState(() => _guessHandle = v),
+              ),
+            ),
           ),
           const SizedBox(height: 12),
           FilledButton.icon(

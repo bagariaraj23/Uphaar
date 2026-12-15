@@ -214,6 +214,7 @@ class _OccasionScreenState extends State<OccasionScreen> {
         child: RefreshIndicator(
           onRefresh: _load,
           child: ListView(
+            clipBehavior: Clip.hardEdge,
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
             children: [
@@ -909,6 +910,7 @@ class _OccasionScreenState extends State<OccasionScreen> {
                 32 + MediaQuery.of(sheetContext).viewInsets.bottom,
               ),
               child: SingleChildScrollView(
+                clipBehavior: Clip.hardEdge,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -958,24 +960,36 @@ class _OccasionScreenState extends State<OccasionScreen> {
                     ),
                     if (goals.isNotEmpty) ...[
                       const SizedBox(height: 18),
-                      DropdownButtonFormField<String?>(
-                        initialValue: selectedGoalId,
-                        decoration: const InputDecoration(
-                          labelText: 'Put it toward',
-                        ),
-                        items: [
-                          const DropdownMenuItem<String?>(
-                            value: null,
-                            child: Text('The shared pot'),
-                          ),
-                          for (final g in goals)
-                            DropdownMenuItem<String?>(
-                              value: g['id'] as String,
-                              child: Text(g['title'] as String),
+                      ClipRect(
+                        child: RepaintBoundary(
+                          child: DropdownButtonFormField<String?>(
+                            key: const ValueKey('chip-in-goal'),
+                            value: selectedGoalId,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Put it toward',
                             ),
-                        ],
-                        onChanged: (v) =>
-                            setSheetState(() => selectedGoalId = v),
+                            items: [
+                              const DropdownMenuItem<String?>(
+                                value: null,
+                                child: Text(
+                                  'The shared pot',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              for (final g in goals)
+                                DropdownMenuItem<String?>(
+                                  value: g['id'] as String,
+                                  child: Text(
+                                    g['title'] as String,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
+                            onChanged: (v) =>
+                                setSheetState(() => selectedGoalId = v),
+                          ),
+                        ),
                       ),
                     ],
                     const SizedBox(height: 16),
@@ -1357,6 +1371,7 @@ class _AddOccasionItemSheetState extends State<_AddOccasionItemSheet> {
         32 + MediaQuery.of(context).viewInsets.bottom,
       ),
       child: SingleChildScrollView(
+        clipBehavior: Clip.hardEdge,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -1383,6 +1383,7 @@ class _AddWishSheetState extends State<_AddWishSheet> {
         32 + MediaQuery.of(context).viewInsets.bottom,
       ),
       child: SingleChildScrollView(
+        clipBehavior: Clip.hardEdge,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1539,16 +1540,25 @@ class _FestivalSettings extends StatelessWidget {
                   items: [
                     const DropdownMenuItem(
                       value: 'auto',
-                      child: Text('Automatic (by date)'),
+                      child: Text(
+                        'Automatic (by date)',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                     const DropdownMenuItem(
                       value: 'none',
-                      child: Text('📅 Event Planner (no festival)'),
+                      child: Text(
+                        '📅 Event Planner (no festival)',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                     for (final f in fp.registry.festivals)
                       DropdownMenuItem(
                         value: f.id,
-                        child: Text('${f.emoji} ${f.name}'),
+                        child: Text(
+                          '${f.emoji} ${f.name}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                   ],
                   onChanged: (v) =>

@@ -188,6 +188,7 @@ class _PlannerEventScreenState extends State<PlannerEventScreen> {
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
+                clipBehavior: Clip.hardEdge,
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(22, 8, 22, 40),
                 children: _content(data),
@@ -347,22 +348,26 @@ class _PlannerEventScreenState extends State<PlannerEventScreen> {
                   children: [
                     Text('Bringing', style: TextStyle(color: p.muted)),
                     const SizedBox(width: 12),
-                    DropdownButton<int>(
-                      key: const ValueKey('plus-ones'),
-                      value: _guests,
-                      underline: const SizedBox.shrink(),
-                      items: [
-                        for (var n = 0; n <= 5; n++)
-                          DropdownMenuItem(
-                            value: n,
-                            child: Text(
-                              n == 0
-                                  ? 'just me'
-                                  : '$n ${n == 1 ? 'guest' : 'guests'}',
+                    Expanded(
+                      child: DropdownButton<int>(
+                        key: const ValueKey('plus-ones'),
+                        value: _guests,
+                        isExpanded: true,
+                        underline: const SizedBox.shrink(),
+                        items: [
+                          for (var n = 0; n <= 5; n++)
+                            DropdownMenuItem(
+                              value: n,
+                              child: Text(
+                                n == 0
+                                    ? 'just me'
+                                    : '$n ${n == 1 ? 'guest' : 'guests'}',
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                          ),
-                      ],
-                      onChanged: (v) => setState(() => _guests = v ?? 0),
+                        ],
+                        onChanged: (v) => setState(() => _guests = v ?? 0),
+                      ),
                     ),
                   ],
                 ),

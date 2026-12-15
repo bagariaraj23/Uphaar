@@ -127,6 +127,9 @@ class _UphaarNavBar extends StatelessWidget {
                             padding: const EdgeInsets.only(bottom: 6),
                             child: Text(
                               label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: index == 2
@@ -232,6 +235,7 @@ class _NavItem extends StatelessWidget {
               Text(
                 label,
                 maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 12,
                   height: 1.1,

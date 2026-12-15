@@ -175,6 +175,7 @@ class _PlannerCreateScreenState extends State<PlannerCreateScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
+              clipBehavior: Clip.hardEdge,
               padding: const EdgeInsets.fromLTRB(22, 12, 22, 32),
               children: [
                 Center(
@@ -270,20 +271,41 @@ class _PlannerCreateScreenState extends State<PlannerCreateScreen> {
                 ),
                 if (_lists.isNotEmpty) ...[
                   const SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
-                    initialValue: _giftList,
-                    decoration: const InputDecoration(
-                      labelText: 'Attach a gift list, optional',
-                    ),
-                    items: [
-                      const DropdownMenuItem(value: '', child: Text('None')),
-                      for (final l in _lists)
-                        DropdownMenuItem(
-                          value: l['code'] as String,
-                          child: Text(l['title'] as String),
+                  ClipRect(
+                    child: AnimatedSize(
+                      duration: const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topCenter,
+                      child: RepaintBoundary(
+                        child: DropdownButtonFormField<String>(
+                          key: const ValueKey('planner-gift-list'),
+                          value: _giftList,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Attach a gift list, optional',
+                          ),
+                          items: [
+                            const DropdownMenuItem(
+                              value: '',
+                              child: Text(
+                                'None',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            for (final l in _lists)
+                              DropdownMenuItem(
+                                value: l['code'] as String,
+                                child: Text(
+                                  l['title'] as String,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                          ],
+                          onChanged: (v) =>
+                              setState(() => _giftList = v ?? ''),
                         ),
-                    ],
-                    onChanged: (v) => setState(() => _giftList = v ?? ''),
+                      ),
+                    ),
                   ),
                 ],
                 const SizedBox(height: 8),

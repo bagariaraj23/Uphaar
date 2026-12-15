@@ -48,6 +48,7 @@ class _CreateScreenState extends State<CreateScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('New list')),
       body: ListView(
+        clipBehavior: Clip.hardEdge,
         padding: const EdgeInsets.fromLTRB(22, 12, 22, 32),
         children: [
           Text(
@@ -80,33 +81,99 @@ class _CreateScreenState extends State<CreateScreen> {
             onTap: () => setState(() => _kind = 'FUND'),
           ),
           const SizedBox(height: 24),
-          if (_kind == 'GIFTS')
-            DropdownButtonFormField(
-              initialValue: _celebration,
-              decoration: const InputDecoration(labelText: 'Occasion'),
-              items: const [
-                DropdownMenuItem(value: 'BIRTHDAY', child: Text('Birthday')),
-                DropdownMenuItem(value: 'WEDDING', child: Text('Wedding')),
-                DropdownMenuItem(value: 'FAREWELL', child: Text('Farewell')),
-                DropdownMenuItem(
-                  value: 'ANNIVERSARY',
-                  child: Text('Anniversary'),
-                ),
-                DropdownMenuItem(
-                  value: 'GRADUATION',
-                  child: Text('Graduation'),
-                ),
-                DropdownMenuItem(value: 'NEW_BABY', child: Text('New baby')),
-                DropdownMenuItem(
-                  value: 'HOUSEWARMING',
-                  child: Text('Housewarming'),
-                ),
-                DropdownMenuItem(value: 'WISHLIST', child: Text('Just a list')),
-              ],
-              onChanged: (value) =>
-                  setState(() => _celebration = value ?? _celebration),
+          ClipRect(
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: _kind == 'GIFTS'
+                  ? RepaintBoundary(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          DropdownButtonFormField<String>(
+                            key: const ValueKey('create-occasion'),
+                            value: _celebration,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Occasion',
+                            ),
+                            items: const [
+                              DropdownMenuItem(
+                                value: 'BIRTHDAY',
+                                child: Text(
+                                  'Birthday',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 'WEDDING',
+                                child: Text(
+                                  'Wedding',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 'FAREWELL',
+                                child: Text(
+                                  'Farewell',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 'ANNIVERSARY',
+                                child: Text(
+                                  'Anniversary',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 'GRADUATION',
+                                child: Text(
+                                  'Graduation',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 'NEW_BABY',
+                                child: Text(
+                                  'New baby',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 'HOUSEWARMING',
+                                child: Text(
+                                  'Housewarming',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: 'WISHLIST',
+                                child: Text(
+                                  'Just a list',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                            onChanged: (value) => setState(
+                              () => _celebration = value ?? _celebration,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('This list is mine'),
+                            value: _self,
+                            onChanged: (value) =>
+                                setState(() => _self = value),
+                          ),
+                        ],
+                      ),
+                    )
+                  : const SizedBox(width: double.infinity),
             ),
-          if (_kind == 'GIFTS') const SizedBox(height: 16),
+          ),
           TextField(
             controller: _title,
             decoration: InputDecoration(
@@ -116,13 +183,6 @@ class _CreateScreenState extends State<CreateScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          if (_kind == 'GIFTS')
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('This list is mine'),
-              value: _self,
-              onChanged: (value) => setState(() => _self = value),
-            ),
           if (_kind != 'GIFTS' || !_self) ...[
             const SizedBox(height: 8),
             TextField(
