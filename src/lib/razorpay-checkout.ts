@@ -2,6 +2,7 @@ import { api } from "@/lib/client";
 
 /** Order fields returned by POST /api/contributions or POST /api/shagun. */
 export type RazorpayOrderStart = {
+  mode: "razorpay";
   keyId?: string;
   orderId?: string;
   amountPaise: number;
