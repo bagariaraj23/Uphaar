@@ -68,7 +68,12 @@ class FestivalProvider extends ChangeNotifier {
       festive ? active!.palette(brightness) : null;
 
   /// The word on the centre of the bottom bar.
-  String get centreLabel => active?.copy.tab ?? registry.planner.tab;
+  /// Turning off the festival look returns the Event Planner even during the season.
+  String get centreLabel =>
+      festive ? (active?.copy.tab ?? registry.planner.tab) : registry.planner.tab;
+
+  /// Festival for the raised centre disc, or null → planner emoji.
+  Festival? get centreFestival => festive ? active : null;
 
   Future<void> load(ApiService? api) async {
     try {

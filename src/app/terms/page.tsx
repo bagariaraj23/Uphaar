@@ -32,11 +32,27 @@ export default function TermsPage() {
       <ProseSection title="Closing a list">
         <p>The person who made the list can close it. A closed list stays readable and stops taking new claims and new chip-ins. Closing Shagun works the same way for blessings on a page.</p>
       </ProseSection>
+      <ProseSection title="Closing your account">
+        <p>
+          You may delete your account at any time from{" "}
+          <Link href="/account/delete" className="underline underline-offset-4">
+            /account/delete
+          </Link>
+          . Uphaar may suspend an account that abuses the product or other people.
+        </p>
+      </ProseSection>
+      <ProseSection title="Liability">
+        <p>Uphaar is provided as a coordination tool. Purchases, UPI transfers, and shop fulfilment happen outside Uphaar. To the extent allowed by law, Uphaar is not liable for shop stock, payment apps, or disputes between people using a list.</p>
+      </ProseSection>
       <ProseSection title="These rules">
         <p>
           How data is shown is described in the <Link href="/privacy" className="underline underline-offset-4">privacy note</Link>.
           Short answers are in the <Link href="/faq" className="underline underline-offset-4">FAQ</Link>.
-          These rules can change. The date at the top is the version you are reading. Continuing to use Uphaar after a change means you accept the new version.
+          These rules are governed by the laws of India. Contact{" "}
+          <a href="mailto:hello@uphaar.app" className="underline underline-offset-4">
+            hello@uphaar.app
+          </a>
+          . The date at the top is the version you are reading. Continuing to use Uphaar after a change means you accept the new version.
         </p>
       </ProseSection>
     </ProsePage>

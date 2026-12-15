@@ -10,6 +10,7 @@ export function SiteFooter({ state }: { state: FestivalState }) {
           <Link href="/faq" className="py-1 hover:text-foreground">FAQ</Link>
           <Link href="/privacy" className="py-1 hover:text-foreground">Privacy</Link>
           <Link href="/terms" className="py-1 hover:text-foreground">Terms</Link>
+          <Link href="/account/delete" className="py-1 hover:text-foreground">Delete account</Link>
         </div>
         <ThemeSwitcher
           festival={state.festival ? { id: state.festival.id, name: state.festival.name, emoji: state.festival.emoji } : null}

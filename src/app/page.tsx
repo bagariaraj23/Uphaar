@@ -3,9 +3,13 @@ import { LivingLine } from "@/components/living-line";
 import { NoteTable } from "@/components/note-table";
 import { PaperCard } from "@/components/paper-card";
 import { getViewer } from "@/lib/auth";
+import { androidDownloadUrl, playStoreUrl, testFlightUrl } from "@/lib/site";
 
 export default async function HomePage() {
   const viewer = await getViewer();
+  const androidUrl = androidDownloadUrl();
+  const playUrl = playStoreUrl();
+  const iosUrl = testFlightUrl();
 
   return (
     <main>
@@ -32,16 +36,52 @@ export default async function HomePage() {
                 Sign in
               </Link>
             )}
+            <a href="#download" className="inline-flex h-11 items-center rounded-lg border px-4 text-sm">
+              Get the app
+            </a>
           </div>
         </div>
         <Invitation />
       </section>
+
+      <section className="mx-auto max-w-5xl px-5 pb-16">
+        <p className="kicker">What Uphaar is</p>
+        <h2 className="mt-2 max-w-lg text-3xl leading-none sm:text-4xl">Lists, blessings, swaps, and gatherings.</h2>
+        <ul className="mt-8 grid gap-8 sm:grid-cols-2">
+          <li>
+            <h3 className="display text-2xl leading-none">Shared lists</h3>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              Paste shop links, claim gifts so nobody buys twice, and chip in toward a fund when a single gift is not the point.
+            </p>
+          </li>
+          <li>
+            <h3 className="display text-2xl leading-none">Shagun</h3>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              An optional cash blessing on someone’s page. Peer-to-peer UPI by default — Uphaar does not hold the money.
+            </p>
+          </li>
+          <li>
+            <h3 className="display text-2xl leading-none">Secret Santa</h3>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              A private draw, clues, and a wishlist only the Santa sees — until Reveal Day.
+            </p>
+          </li>
+          <li>
+            <h3 className="display text-2xl leading-none">Event planner</h3>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              RSVPs, agenda, and tasks for birthdays, weddings, and get-togethers, with an optional gift list attached.
+            </p>
+          </li>
+        </ul>
+      </section>
+
       <section className="mx-auto max-w-5xl px-5 pb-16">
         <p className="kicker">How it works</p>
         <h2 className="mt-2 max-w-md text-3xl leading-none sm:text-4xl">One list. Products, not guesses.</h2>
         <NoteTable />
       </section>
-      <section className="mx-auto max-w-5xl px-5 pb-20">
+
+      <section className="mx-auto max-w-5xl px-5 pb-16">
         <p className="kicker">The order</p>
         <h2 className="mt-2 max-w-lg text-3xl leading-none sm:text-4xl">From a link to a taken gift.</h2>
         <ol className="step-row">
@@ -67,9 +107,48 @@ export default async function HomePage() {
             </div>
           </li>
         </ol>
-        <p className="mt-2 border-t border-border pt-5 text-sm text-muted-foreground md:mt-8">
-          The phone app and this website share one account.
+      </section>
+
+      <section id="download" className="mx-auto max-w-5xl scroll-mt-24 px-5 pb-20">
+        <p className="kicker">Website and app</p>
+        <h2 className="mt-2 max-w-lg text-3xl leading-none sm:text-4xl">Same account on the phone and here.</h2>
+        <p className="mt-4 max-w-xl text-sm leading-6 text-muted-foreground">
+          Use Uphaar in the browser at{" "}
+          <a href="https://uphaar.app" className="underline underline-offset-4">
+            uphaar.app
+          </a>
+          . The Android build is for testers today; Play Store and TestFlight links appear here when those listings go live.
         </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          {androidUrl ? (
+            <a
+              href={androidUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-11 items-center rounded-lg bg-primary px-4 text-sm text-primary-foreground"
+            >
+              Get the Android build
+            </a>
+          ) : null}
+          {playUrl ? (
+            <a href={playUrl} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center rounded-lg border px-4 text-sm">
+              Google Play
+            </a>
+          ) : (
+            <span className="inline-flex h-11 items-center rounded-lg border border-dashed px-4 text-sm text-muted-foreground">
+              Google Play — soon
+            </span>
+          )}
+          {iosUrl ? (
+            <a href={iosUrl} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center rounded-lg border px-4 text-sm">
+              TestFlight
+            </a>
+          ) : (
+            <span className="inline-flex h-11 items-center rounded-lg border border-dashed px-4 text-sm text-muted-foreground">
+              TestFlight — soon
+            </span>
+          )}
+        </div>
       </section>
     </main>
   );

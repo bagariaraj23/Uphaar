@@ -62,7 +62,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          defines=(--dart-define="API_BASE_URL=${API_BASE_URL:-https://uphaar-nine.vercel.app}")
+          defines=(--dart-define="API_BASE_URL=${API_BASE_URL:-https://uphaar.app}")
           if [ -n "${GOOGLE_CLIENT_ID}" ]; then
             defines+=(--dart-define="GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}")
           fi
@@ -159,7 +159,7 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
-          defines=(--dart-define="API_BASE_URL=${API_BASE_URL:-https://uphaar-nine.vercel.app}")
+          defines=(--dart-define="API_BASE_URL=${API_BASE_URL:-https://uphaar.app}")
           if [ -n "${GOOGLE_CLIENT_ID}" ]; then
             defines+=(--dart-define="GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}")
           fi

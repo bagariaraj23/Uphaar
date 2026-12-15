@@ -30,8 +30,8 @@ export async function SiteHeader({ state }: { state: FestivalState }) {
         <Link href="/occasions/new" prefetch={false} className="py-1 text-muted-foreground hover:text-foreground">
           New
         </Link>
-        {/* The centre of the app's bottom bar is the festival in season; out of season it is the Event Planner. The site mirrors that. */}
-        {state.festival ? (
+        {/* Centre hub matches the app: festival only while the festive look is on; Classic → Event Planner. */}
+        {state.festival && state.choice === "festive" ? (
           <>
             <Link href="/events" className="py-1 text-muted-foreground hover:text-foreground">
               {PLANNER.tab}

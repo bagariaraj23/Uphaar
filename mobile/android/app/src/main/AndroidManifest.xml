@@ -27,17 +27,20 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Secret Santa links shared on WhatsApp, like https://uphaar.apps.grok.bot/s/K7M2QX.
-                 They open here once the site vouches for the app (see /.well-known/assetlinks.json),
-                 and open the website when the app is not installed. -->
+            <!-- Shared links like https://uphaar.app/s/K7M2QX open here once the site
+                 vouches for the app (see /.well-known/assetlinks.json). -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="https" android:host="uphaar.apps.grok.bot" android:pathPrefix="/s/"/>
-                <data android:scheme="https" android:host="uphaar.apps.grok.bot" android:pathPrefix="/santa/"/>
-                <data android:scheme="https" android:host="uphaar.apps.grok.bot" android:pathPrefix="/e/"/>
-                <data android:scheme="https" android:host="uphaar.apps.grok.bot" android:pathPrefix="/events/"/>
+                <data android:scheme="https" android:host="uphaar.app" android:pathPrefix="/s/"/>
+                <data android:scheme="https" android:host="uphaar.app" android:pathPrefix="/santa/"/>
+                <data android:scheme="https" android:host="uphaar.app" android:pathPrefix="/e/"/>
+                <data android:scheme="https" android:host="uphaar.app" android:pathPrefix="/events/"/>
+                <data android:scheme="https" android:host="www.uphaar.app" android:pathPrefix="/s/"/>
+                <data android:scheme="https" android:host="www.uphaar.app" android:pathPrefix="/santa/"/>
+                <data android:scheme="https" android:host="www.uphaar.app" android:pathPrefix="/e/"/>
+                <data android:scheme="https" android:host="www.uphaar.app" android:pathPrefix="/events/"/>
             </intent-filter>
             <!-- The app's own address. The website's "Open in the Uphaar app" button uses it. -->
             <intent-filter>

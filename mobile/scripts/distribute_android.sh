@@ -12,7 +12,7 @@ ANDROID_KEY_ALIAS="${ANDROID_KEY_ALIAS:-uphaar}"
 FIREBASE_TESTER_GROUPS="${FIREBASE_TESTER_GROUPS:-uphaar-testers}"
 FIREBASE_RELEASE_NOTES="${FIREBASE_RELEASE_NOTES:-Uphaar test build}"
 # Production API on Vercel (override with MOBILE_API_BASE_URL if needed)
-API_BASE_URL="${MOBILE_API_BASE_URL:-https://uphaar-nine.vercel.app}"
+API_BASE_URL="${MOBILE_API_BASE_URL:-https://uphaar.app}"
 WEB_BASE_URL="${WEB_BASE_URL:-$API_BASE_URL}"
 # From mobile/android/app/google-services.json (safe to default; override if you recreate the app)
 FIREBASE_ANDROID_APP_ID="${FIREBASE_ANDROID_APP_ID:-1:655862847264:android:df17d4f7faaf574537e945}"

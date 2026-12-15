@@ -16,7 +16,13 @@ export function securityHeaders(host: string | null) {
   return headers;
 }
 
-const PUBLISHED_ORIGIN = "https://uphaar.apps.grok.bot";
+/** Origins always accepted for cookie CSRF checks (custom domain + cutover aliases). */
+const PUBLISHED_ORIGINS = [
+  "https://uphaar.app",
+  "https://www.uphaar.app",
+  "https://uphaar-nine.vercel.app",
+  "https://uphaar.apps.grok.bot",
+];
 
 function normalizedHost(value: string) {
   let host = value.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
@@ -67,7 +73,7 @@ export function allowedCorsOrigin(origin: string | null, directHosts: Array<stri
   if (url.protocol !== "http:" && url.protocol !== "https:") return null;
   const originHost = url.host.toLowerCase();
   const extra = process.env.APP_WEB_ORIGIN?.trim() || process.env.NEXT_PUBLIC_APP_WEB_URL?.trim();
-  if (origin === PUBLISHED_ORIGIN || (extra && origin === extra)) return origin;
+  if (PUBLISHED_ORIGINS.includes(origin) || (extra && origin === extra.replace(/\/$/, ""))) return origin;
   const direct = hostList(directHosts);
   const publicDirect = direct.filter((host) => !isLoopbackOrPrivate(host));
   if (publicDirect.some((host) => hostMatches(originHost, host))) return origin;
