@@ -336,6 +336,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: RefreshIndicator(
         onRefresh: _loadProfile,
         child: ListView(
+          clipBehavior: Clip.hardEdge,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
           children: [
@@ -538,7 +539,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Expanded(
                     flex: 3,
                     child: DropdownButtonFormField<int?>(
-                      initialValue: _birthdayMonth,
+                      value: _birthdayMonth,
+                      isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: 'Birthday month',
                       ),
@@ -563,7 +565,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Expanded(
                     flex: 2,
                     child: DropdownButtonFormField<int?>(
-                      initialValue: _birthdayDay,
+                      value: _birthdayDay,
+                      isExpanded: true,
                       decoration: const InputDecoration(labelText: 'Day'),
                       items: [
                         const DropdownMenuItem<int?>(
@@ -671,38 +674,64 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 value: _acceptsShagun,
                 onChanged: (v) => setState(() => _acceptsShagun = v),
               ),
-              if (_acceptsShagun) ...[
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _shagunNote,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'What the Shagun is for',
-                    hintText: 'Toward the wedding, or the house.',
-                  ),
+              // Clip + bounded expand: an unbounded DropdownButtonFormField overflow
+              // was painting triangular white streaks under the Christmas look until scroll.
+              ClipRect(
+                child: AnimatedSize(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: _acceptsShagun
+                      ? RepaintBoundary(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                TextField(
+                                  controller: _shagunNote,
+                                  maxLines: 2,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Note on my page (optional)',
+                                    hintText: 'Toward the wedding, or the house.',
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                DropdownButtonFormField<String>(
+                                  key: const ValueKey('shagun-privacy'),
+                                  value: _shagunPrivacy,
+                                  isExpanded: true,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Who sees the blessings',
+                                  ),
+                                  items: const [
+                                    DropdownMenuItem(
+                                      value: 'NAMED',
+                                      child: Text(
+                                        'Named — I see who sent what',
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    DropdownMenuItem(
+                                      value: 'ANONYMOUS',
+                                      child: Text(
+                                        'Anonymous — I only see the total',
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                  onChanged: (value) {
+                                    if (value == null) return;
+                                    setState(() => _shagunPrivacy = value);
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      : const SizedBox(width: double.infinity),
                 ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _shagunPrivacy,
-                  decoration: const InputDecoration(
-                    labelText: 'Who sees the blessings',
-                  ),
-                  items: const [
-                    DropdownMenuItem(
-                      value: 'NAMED',
-                      child: Text('Named — I see who sent what'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'ANONYMOUS',
-                      child: Text('Anonymous — I only see the total'),
-                    ),
-                  ],
-                  onChanged: (value) {
-                    if (value == null) return;
-                    setState(() => _shagunPrivacy = value);
-                  },
-                ),
-              ],
+              ),
             ],
           ),
         ),
