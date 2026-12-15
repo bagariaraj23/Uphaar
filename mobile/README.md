@@ -20,7 +20,7 @@ firebase login   # or: export GOOGLE_APPLICATION_CREDENTIALS=/path/to/firebase-s
 
 cd mobile
 # optional overrides; defaults already point at Vercel + the committed Firebase app id
-export MOBILE_API_BASE_URL=https://uphaar.app
+export MOBILE_API_BASE_URL=https://www.uphaar.app
 export FIREBASE_RELEASE_NOTES="Uphaar local build $(date +%Y-%m-%d)"
 # export ANDROID_KEYSTORE_PATH=~/uphaar-upload.jks   # default
 # export ANDROID_KEY_ALIAS=uphaar                    # default
@@ -42,8 +42,8 @@ read -s -p "key pass: " ANDROID_KEY_PASSWORD; echo
 export ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD
 flutter pub get
 flutter build apk --release \
-  --dart-define=API_BASE_URL=https://uphaar.app \
-  --dart-define=WEB_BASE_URL=https://uphaar.app \
+  --dart-define=API_BASE_URL=https://www.uphaar.app \
+  --dart-define=WEB_BASE_URL=https://www.uphaar.app \
   --dart-define=GOOGLE_CLIENT_ID=655862847264-t4uv4e2fi8pmlcm1ev4isodhjtrst7ji.apps.googleusercontent.com
 # APK: build/app/outputs/flutter-apk/app-release.apk
 ```

@@ -5,7 +5,8 @@ export function siteOrigin() {
     process.env.NEXT_PUBLIC_APP_WEB_URL?.trim() ||
     "";
   if (fromEnv) return fromEnv.replace(/\/$/, "");
-  return "https://uphaar.app";
+  // Production serves on www; apex redirects here.
+  return "https://www.uphaar.app";
 }
 
 /** Android tester / store download. Empty means “coming soon” on the landing page. */
