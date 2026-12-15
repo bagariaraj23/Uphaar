@@ -186,7 +186,7 @@ export function GoogleSignIn({
       {showFallback && (
         <button
           type="button"
-          className="inline-flex h-10 w-full max-w-[320px] items-center justify-center gap-3 rounded-md border border-foreground/15 bg-white px-3 text-sm text-foreground shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-10 w-full max-w-[320px] items-center justify-center gap-3 rounded-md border border-[#dadce0] bg-white px-3 text-sm font-medium text-[#1f1f1f] shadow-sm hover:bg-[#f8f9fa] disabled:cursor-not-allowed disabled:opacity-50"
           disabled={!known}
           onClick={() => {
             if (!clientId) {

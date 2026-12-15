@@ -58,7 +58,15 @@ type View = {
     eventAt: string | null;
     honoreeName: string;
     honoree: Person | null;
-    linkedProfile: { handle: string; displayName: string; city: string; hasAvatar: boolean; likes: string } | null;
+    linkedProfile: {
+      handle: string;
+      displayName: string;
+      city: string;
+      hasAvatar: boolean;
+      likes: string;
+      acceptsShagun?: boolean;
+    } | null;
+    shagunHandle: string | null;
     organizer: Person;
     status: string;
     potPrivacy: "NAMED" | "ANONYMOUS";
@@ -191,6 +199,14 @@ export function OccasionBoard({ view }: { view: View }) {
             <Button className="h-10 px-4" onClick={() => (view.signedIn ? setChipOpen(true) : (window.location.href = `/login?next=/o/${view.occasion.code}`))}>
               Chip in
             </Button>
+          )}
+          {!view.isHonoree && view.occasion.shagunHandle && view.occasion.status === "OPEN" && (
+            <Link
+              href={`/u/${view.occasion.shagunHandle}#shagun`}
+              className="inline-flex h-10 items-center rounded-lg border border-border bg-background px-4 text-sm font-medium hover:bg-muted"
+            >
+              Or send Shagun
+            </Link>
           )}
           {(view.isHonoree || view.isOrganizer) && view.occasion.status === "OPEN" && (
             <Button variant="outline" className="h-10 px-4" onClick={() => setWishOpen(true)}>

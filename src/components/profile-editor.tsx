@@ -31,6 +31,9 @@ type User = {
   birthdayMonth: number | null;
   hasAvatar: boolean;
   listed: boolean;
+  acceptsShagun?: boolean;
+  shagunNote?: string;
+  shagunPrivacy?: "NAMED" | "ANONYMOUS";
   hasPassword?: boolean;
   googleLinked?: boolean;
 };
@@ -79,6 +82,9 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
                 birthdayDay: form.birthdayDay,
                 birthdayMonth: form.birthdayMonth,
                 listed: form.listed,
+                acceptsShagun: Boolean(form.acceptsShagun),
+                shagunNote: form.shagunNote ?? "",
+                shagunPrivacy: form.shagunPrivacy ?? "NAMED",
               }),
             });
             toast.add({
@@ -202,6 +208,44 @@ export function ProfileEditor({ user, wishes }: { user: User; wishes: ShelfWish[
             <span className="mt-1 block text-xs text-muted-foreground">People you already share a list with can see it either way. The direct link still works when this is off.</span>
           </span>
         </label>
+        <div className="space-y-3 rounded-2xl border border-border p-4">
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={Boolean(form.acceptsShagun)}
+              onChange={(event) => set("acceptsShagun", event.target.checked)}
+            />
+            <span>
+              Accept Shagun on my page
+              <span className="mt-1 block text-xs text-muted-foreground">
+                Friends can send a cash blessing when they do not want to buy a listed gift. Uphaar holds the envelope until you close it — it is not an automatic bank transfer.
+              </span>
+            </span>
+          </label>
+          {form.acceptsShagun && (
+            <>
+              <Area
+                label="What the Shagun is for"
+                value={form.shagunNote ?? ""}
+                onChange={(value) => set("shagunNote", value)}
+                placeholder="Toward the wedding, or the house."
+              />
+              <div className="space-y-1.5">
+                <Label htmlFor="shagun-privacy">Who sees the blessings</Label>
+                <select
+                  id="shagun-privacy"
+                  className="h-10 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+                  value={form.shagunPrivacy ?? "NAMED"}
+                  onChange={(event) => set("shagunPrivacy", event.target.value as "NAMED" | "ANONYMOUS")}
+                >
+                  <option value="NAMED">Named — I see who sent what</option>
+                  <option value="ANONYMOUS">Anonymous — I only see the total</option>
+                </select>
+              </div>
+            </>
+          )}
+        </div>
         <Area label="A little about you" value={form.bio} onChange={(value) => set("bio", value)} placeholder="I cook on Sundays and read on the train." />
         <Area label="Likes" value={form.likes} onChange={(value) => set("likes", value)} placeholder="Black coffee, linen, paper books" />
         <Area label="Please don’t get me" value={form.dislikes} onChange={(value) => set("dislikes", value)} placeholder="Mugs, scented candles, anything with a logo" />

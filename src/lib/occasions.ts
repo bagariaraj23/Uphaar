@@ -70,8 +70,18 @@ export async function getOccasionView(code: string, viewer: PublicUser | null, c
     where: { code },
     include: {
       organizer: person,
-      honoree: person,
-      linkedUser: { select: { handle: true, displayName: true, city: true, avatarType: true, likes: true, listed: true } },
+      honoree: { select: { ...person.select, acceptsShagun: true } },
+      linkedUser: {
+        select: {
+          handle: true,
+          displayName: true,
+          city: true,
+          avatarType: true,
+          likes: true,
+          listed: true,
+          acceptsShagun: true,
+        },
+      },
       items: {
         where: { status: { not: "REMOVED" } },
         orderBy: { createdAt: "asc" },
@@ -235,8 +245,16 @@ export async function getOccasionView(code: string, viewer: PublicUser | null, c
               city: occasion.linkedUser.city,
               hasAvatar: Boolean(occasion.linkedUser.avatarType),
               likes: occasion.linkedUser.likes,
+              acceptsShagun: occasion.linkedUser.acceptsShagun,
             }
           : null,
+      /** Cash blessing CTA when the receiver opted in on their page. */
+      shagunHandle:
+        occasion.linkedUser?.acceptsShagun
+          ? occasion.linkedUser.handle
+          : occasion.honoree?.acceptsShagun
+            ? occasion.honoree.handle
+            : null,
       organizer: { displayName: occasion.organizer.displayName, handle: occasion.organizer.handle },
       status: occasion.status,
       potPrivacy: occasion.potPrivacy,
@@ -256,7 +274,7 @@ export async function getOccasionView(code: string, viewer: PublicUser | null, c
 
 export async function listOccasionsFor(userId: string) {
   const rows = await prisma.occasionMember.findMany({
-    where: { userId },
+    where: { userId, occasion: { occasionType: { not: "SHAGUN" } } },
     orderBy: { occasion: { eventAt: "asc" } },
     select: {
       role: true,
@@ -312,7 +330,9 @@ export async function createOccasion(input: {
   honoreeEmail: string | null;
   linkedHandle?: string | null;
 }) {
-  const owned = await prisma.occasion.count({ where: { organizerId: input.organizerId } });
+  const owned = await prisma.occasion.count({
+    where: { organizerId: input.organizerId, occasionType: { not: "SHAGUN" } },
+  });
   if (owned >= LIST_CAP) {
     throw new ValidationError(`You can organize ${LIST_CAP} lists. That is the limit for one account.`);
   }

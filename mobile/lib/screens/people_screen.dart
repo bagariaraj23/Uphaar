@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../config/app_config.dart';
+import '../format.dart';
 import '../services/api_service.dart';
 import '../theme/uphaar_theme.dart';
 import '../widgets/uphaar_components.dart';
@@ -209,7 +212,9 @@ class _ProfileSheet extends StatefulWidget {
 class _ProfileSheetState extends State<_ProfileSheet> {
   Map<String, dynamic>? _profile;
   List<Map<String, dynamic>> _wishes = const [];
+  Map<String, dynamic>? _shagun;
   String _error = '';
+  bool _sending = false;
 
   @override
   void initState() {
@@ -228,10 +233,52 @@ class _ProfileSheetState extends State<_ProfileSheet> {
         _wishes = (data['wishes'] as List)
             .map((w) => Map<String, dynamic>.from(w as Map))
             .toList();
+        _shagun = data['shagun'] is Map
+            ? Map<String, dynamic>.from(data['shagun'] as Map)
+            : null;
       });
     } catch (error) {
       if (!mounted) return;
       setState(() => _error = api.messageOf(error));
+    }
+  }
+
+  Future<void> _sendShagun(int rupees) async {
+    final handle = widget.person['handle'] as String? ?? '';
+    if (handle.isEmpty) return;
+    setState(() => _sending = true);
+    final api = context.read<ApiService>();
+    try {
+      final started = await api.postJson('/api/shagun', {
+        'handle': handle,
+        'amountRupees': rupees,
+        'note': '',
+      });
+      if (!mounted) return;
+      if (started['orderId'] == null) {
+        throw Exception('Payments are not connected yet.');
+      }
+      final root = AppConfig.apiBaseUrl.endsWith('/')
+          ? AppConfig.apiBaseUrl.substring(0, AppConfig.apiBaseUrl.length - 1)
+          : AppConfig.apiBaseUrl;
+      final url = '$root/u/$handle#shagun';
+      await Clipboard.setData(ClipboardData(text: url));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Razorpay has the ₹$rupees order. Finish checkout on $url (link copied).',
+          ),
+        ),
+      );
+      await _load();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(api.messageOf(error))),
+      );
+    } finally {
+      if (mounted) setState(() => _sending = false);
     }
   }
 
@@ -307,6 +354,51 @@ class _ProfileSheetState extends State<_ProfileSheet> {
             fact('Please don’t get', profile['dislikes'] as String? ?? ''),
             fact('Sizes', profile['sizes'] as String? ?? ''),
             fact('A good gift', profile['giftNote'] as String? ?? ''),
+            if (_shagun != null && _shagun!['accepts'] == true) ...[
+              Text(
+                'SHAGUN',
+                style: TextStyle(
+                  color: p.primary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.4,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                (_shagun!['note'] as String?)?.trim().isNotEmpty == true
+                    ? _shagun!['note'] as String
+                    : 'A cash blessing on their page.',
+                style: TextStyle(color: p.muted, height: 1.45),
+              ),
+              if ((_shagun!['count'] as num?)?.round() != null &&
+                  (_shagun!['count'] as num).round() > 0) ...[
+                const SizedBox(height: 6),
+                Text(
+                  '${inr(((_shagun!['totalPaise'] as num?) ?? 0).toDouble())} so far',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ],
+              const SizedBox(height: 12),
+              if (_shagun!['canSend'] == true)
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final rupees in const [501, 1101, 2101])
+                      OutlinedButton(
+                        onPressed: _sending ? null : () => _sendShagun(rupees),
+                        child: Text('Send ₹$rupees'),
+                      ),
+                  ],
+                )
+              else
+                Text(
+                  'Sign in as someone else to send Shagun.',
+                  style: TextStyle(color: p.muted, fontSize: 13),
+                ),
+              const SizedBox(height: 20),
+            ],
             if (_wishes.isNotEmpty) ...[
               Text(
                 'ON THEIR SHELF',

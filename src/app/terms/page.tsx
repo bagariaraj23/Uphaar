@@ -9,10 +9,10 @@ export default function TermsPage() {
     <ProsePage
       kicker="Terms"
       title="The rules for using Uphaar"
-      lede="6 December 2026. Creating an account means you agree to these rules."
+      lede="15 December 2026. Creating an account means you agree to these rules."
     >
       <ProseSection title="What Uphaar is">
-        <p>Uphaar lets you share what you want, and lets someone reserve a gift so it is not bought twice. Uphaar is not a shop, not a courier, and not a party to the purchase.</p>
+        <p>Uphaar lets you share what you want, reserve a gift so it is not bought twice, chip in toward a fund, send an optional cash blessing (Shagun), run a private Secret Santa, and plan a gathering with RSVPs. Uphaar is not a shop, not a courier, not a bank, and not a party to the purchase on a shop.</p>
       </ProseSection>
       <ProseSection title="Your page and your lists">
         <p>You are responsible for what you put on a page or a list: the words, the photo, and the links. A list link is enough for someone to read that list. Your handle is enough for someone to open your page. People you share a list with can see your page from People. Everyone else sees it there only if you opt in.</p>
@@ -20,11 +20,17 @@ export default function TermsPage() {
       <ProseSection title="A claim">
         <p>Claiming a gift reserves it on the list. It does not place an order, move money to a shop, or promise that the item is in stock. You buy it on the shop, at the shop’s price, on the shop’s terms. If the shop blocks a preview, you can still type the name, add a photo, and keep the link.</p>
       </ProseSection>
-      <ProseSection title="A chip-in">
-        <p>Money toward a fund is a contribution, not a product purchase. It counts only after Razorpay confirms it. Uphaar does not store your card.</p>
+      <ProseSection title="A chip-in and Shagun">
+        <p>Money toward a fund on a list, and Shagun on a person’s page, are contributions, not product purchases. They count only after Razorpay confirms them. Uphaar does not store your card. Shagun is available only when the receiver turns it on. Closing a Shagun envelope stops new blessings and records a note on Uphaar; it is not a payout to a bank or UPI. You may not send Shagun to yourself.</p>
+      </ProseSection>
+      <ProseSection title="Secret Santa">
+        <p>Organizers create an event, invite people, and draw once. You must not try to learn or publish other people’s pairs before Reveal Day. Clues and wishlist views follow the privacy rules of that event. Uphaar may lock joining after the draw.</p>
+      </ProseSection>
+      <ProseSection title="Event Planner">
+        <p>Hosts set the gathering details and capacity. Guests RSVP honestly. You must not scrape codes or harass people who decline. Closing or editing an event is the host’s responsibility.</p>
       </ProseSection>
       <ProseSection title="Closing a list">
-        <p>The person who made the list can close it. A closed list stays readable and stops taking new claims and new chip-ins.</p>
+        <p>The person who made the list can close it. A closed list stays readable and stops taking new claims and new chip-ins. Closing Shagun works the same way for blessings on a page.</p>
       </ProseSection>
       <ProseSection title="These rules">
         <p>

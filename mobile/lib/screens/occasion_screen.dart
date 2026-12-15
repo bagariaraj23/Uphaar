@@ -30,6 +30,7 @@ const _occasionLabels = {
   'KITTY': 'A swap',
   'FUND': 'A fund',
   'TRIP_RETURN': 'A fund',
+  'SHAGUN': 'Shagun',
   'OTHER': 'A list',
 };
 
@@ -335,6 +336,32 @@ class _OccasionScreenState extends State<OccasionScreen> {
                         size: 18,
                       ),
                       label: const Text('Chip in'),
+                    ),
+                  if (!isHonoree &&
+                      open &&
+                      (occasion['shagunHandle'] as String?)?.isNotEmpty == true)
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        final handle = occasion['shagunHandle'] as String;
+                        final root = AppConfig.apiBaseUrl.endsWith('/')
+                            ? AppConfig.apiBaseUrl.substring(
+                                0,
+                                AppConfig.apiBaseUrl.length - 1,
+                              )
+                            : AppConfig.apiBaseUrl;
+                        Clipboard.setData(
+                          ClipboardData(text: '$root/u/$handle#shagun'),
+                        );
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Open $root/u/$handle to send Shagun (link copied).',
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.redeem_outlined, size: 18),
+                      label: const Text('Or send Shagun'),
                     ),
                   if ((isHonoree || isOrganizer) && open)
                     OutlinedButton.icon(
