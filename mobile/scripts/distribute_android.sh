@@ -35,11 +35,17 @@ echo "API:      $API_BASE_URL"
 echo "Firebase: $FIREBASE_ANDROID_APP_ID → groups=$FIREBASE_TESTER_GROUPS"
 echo
 
-# Prompt without echoing
-read -r -s -p "ANDROID_KEYSTORE_PASSWORD: " ANDROID_KEYSTORE_PASSWORD
-echo
-read -r -s -p "ANDROID_KEY_PASSWORD: " ANDROID_KEY_PASSWORD
-echo
+# Prefer env (CI / agent); otherwise prompt without echoing.
+if [[ -z "${ANDROID_KEYSTORE_PASSWORD:-}" ]]; then
+  read -r -s -p "ANDROID_KEYSTORE_PASSWORD: " ANDROID_KEYSTORE_PASSWORD
+  echo
+fi
+if [[ -z "${ANDROID_KEY_PASSWORD:-}" ]]; then
+  read -r -s -p "ANDROID_KEY_PASSWORD: " ANDROID_KEY_PASSWORD
+  echo
+fi
+[[ -n "$ANDROID_KEYSTORE_PASSWORD" ]] || die "ANDROID_KEYSTORE_PASSWORD is empty"
+[[ -n "$ANDROID_KEY_PASSWORD" ]] || die "ANDROID_KEY_PASSWORD is empty"
 
 export ANDROID_KEYSTORE_PATH ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD
 
