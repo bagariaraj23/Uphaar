@@ -151,7 +151,10 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> logout() async {
+  /// Clears the local session immediately. Server revoke finishes in the background.
+  /// When [logoutAll] is true, every device for this account is signed out (refresh
+  /// rows cleared and sessionVersion bumped).
+  Future<void> logout({bool logoutAll = false}) async {
     final refresh = await api.tokens.readRefresh();
     // Sign out on screen first. Revoking the token on the server can finish later.
     await api.tokens.clear();
@@ -160,13 +163,32 @@ class AuthProvider extends ChangeNotifier {
     bootError = null;
     notifyListeners();
     await _cacheUser();
-    if (refresh != null && refresh.isNotEmpty) {
+    unawaited(GoogleSignInService().signOut());
+    final body = <String, dynamic>{
+      if (refresh != null && refresh.isNotEmpty) 'refreshToken': refresh,
+      if (logoutAll) 'logoutAll': true,
+    };
+    // Always POST for all-devices so a missing refresh token still hits the
+    // route (cookie may identify the session on web). This-device needs a token.
+    if (body.isNotEmpty) {
       unawaited(
         api.dio
-            .post('/api/auth/logout', data: {'refreshToken': refresh})
+            .post('/api/auth/logout', data: body)
             .then<void>((_) {}, onError: (_) {}),
       );
     }
+  }
+
+  /// Permanently deletes the signed-in account, then clears local session.
+  Future<void> deleteAccount() async {
+    await api.dio.delete('/api/users/me');
+    await api.tokens.clear();
+    api.clearCachedMedia();
+    user = null;
+    bootError = null;
+    notifyListeners();
+    await _cacheUser();
+    unawaited(GoogleSignInService().signOut());
   }
 
   Future<void> _keep(Map<String, dynamic> data) async {

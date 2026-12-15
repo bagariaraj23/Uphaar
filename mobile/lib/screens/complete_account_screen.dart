@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
+import '../widgets/logout_dialog.dart';
 
 class CompleteAccountScreen extends StatefulWidget {
   const CompleteAccountScreen({super.key});
@@ -130,10 +131,7 @@ class _CompleteAccountScreenState extends State<CompleteAccountScreen> {
           TextButton(
             onPressed: _busy
                 ? null
-                : () async {
-                    await context.read<AuthProvider>().logout();
-                    if (context.mounted) context.go('/login');
-                  },
+                : () => showLogoutDialog(context, afterRoute: '/login'),
             child: const Text('Sign out'),
           ),
         ],
