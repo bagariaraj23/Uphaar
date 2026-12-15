@@ -75,6 +75,8 @@ export function GoogleSignIn({
   const host = useRef<HTMLDivElement>(null);
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
+  const onLinkedRef = useRef(onLinked);
+  onLinkedRef.current = onLinked;
   const [clientId, setClientId] = useState<string | null>(null);
   const [known, setKnown] = useState(false);
   const [problem, setProblem] = useState("");
@@ -129,7 +131,7 @@ export function GoogleSignIn({
                 if (mode === "link") {
                   setDone(true);
                   setWaiting(false);
-                  onLinked?.(true);
+                  onLinkedRef.current?.(true);
                   router.refresh();
                   return;
                 }
