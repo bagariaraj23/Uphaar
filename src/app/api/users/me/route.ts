@@ -2,7 +2,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { forgetViewer, getViewer, sessionUserSelect, toPublicUser } from "@/lib/auth";
 import { cacheDel } from "@/lib/cache";
-import { blockedOrigin, error, fromError, json } from "@/lib/http";
+import { deleteAccount } from "@/lib/account-delete";
+import { blockedOrigin, clearSession, error, fromError, json } from "@/lib/http";
 import { cleanText, safeHttpUrl } from "@/lib/security";
 import { birthdayFields } from "@/lib/profile";
 import { listOccasionsFor } from "@/lib/occasions";
@@ -114,6 +115,19 @@ export async function PATCH(request: Request) {
     forgetViewer(user.id);
     await cacheDel(`profile:${user.handle}`);
     return json({ user: toPublicUser(user) });
+  } catch (err) {
+    return fromError(err);
+  }
+}
+
+export async function DELETE(request: Request) {
+  const blocked = blockedOrigin(request);
+  if (blocked) return blocked;
+  const viewer = await getViewer(request);
+  if (!viewer) return error("Sign in first.", 401);
+  try {
+    await deleteAccount(viewer.id);
+    return clearSession();
   } catch (err) {
     return fromError(err);
   }

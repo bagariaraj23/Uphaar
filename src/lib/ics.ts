@@ -51,7 +51,7 @@ export function buildIcs(event: {
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    `UID:${event.code}@uphaar.apps.grok.bot`,
+    `UID:${event.code}@uphaar.app`,
     `DTSTAMP:${icsDate(event.now ?? new Date())}`,
     `DTSTART:${icsDate(event.startsAt)}`,
     `DTEND:${icsDate(end)}`,

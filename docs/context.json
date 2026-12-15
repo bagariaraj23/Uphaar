@@ -3,11 +3,11 @@
         "name": "Uphaar",
         "tagline": "Gifting, sorted",
         "repository": "https://github.com/bagariaraj23/Uphaar",
-        "liveUrl": "https://uphaar.apps.grok.bot",
+        "liveUrl": "https://uphaar.app",
         "vercelUrl": "https://uphaar-nine.vercel.app",
         "workspacePath": "/Users/rajbagaria/Desktop/Uphaar",
         "generatedAt": "2026-12-15",
-        "description": "Shared gifting for India. A person has a public page (/u/handle) with a shelf of things they would love, and can create or join occasion lists for birthdays, weddings, farewells, swaps, and chip-in funds. Paste a shop link; when the shop sends a preview the name, photo, and price fill in. Someone claims a gift so it is not bought twice. The purchase happens on the shop. Chip-ins stay pending until Razorpay confirms them. Opt-in Shagun cash blessings sit on the person’s page (standing SHAGUN envelope) with Or send Shagun on gift lists. Website (Next.js) and Flutter phone app share one JWT API, Neon Postgres, optional Upstash Redis, and optional Cloudinary private media. Live product also includes Secret Santa, festival-driven themes with a centre festival/planner tab, an Event Planner (RSVP/agenda/tasks), Christmas and dark looks, deep links, and Vercel Functions pinned to Singapore (sin1) next to Neon ap-southeast-1.",
+        "description": "Shared gifting for India. A person has a public page (/u/handle) with a shelf of things they would love, and can create or join occasion lists for birthdays, weddings, farewells, swaps, and chip-in funds. Paste a shop link; when the shop sends a preview the name, photo, and price fill in. Someone claims a gift so it is not bought twice. The purchase happens on the shop. Chip-ins stay pending until Razorpay confirms them. Opt-in Shagun cash blessings sit on the person\u2019s page (standing SHAGUN envelope) with Or send Shagun on gift lists. Website (Next.js) and Flutter phone app share one JWT API, Neon Postgres, optional Upstash Redis, and optional Cloudinary private media. Live product also includes Secret Santa, festival-driven themes with a centre festival/planner tab, an Event Planner (RSVP/agenda/tasks), Christmas and dark looks, deep links, and Vercel Functions pinned to Singapore (sin1) next to Neon ap-southeast-1.",
         "lastPRReviewed": "PR #27 merged 2026-12-14 (festival themes, festival-driven centre button, Event Planner). PR #26 merged same day (Secret Santa, deep links, Christmas + dark). Perf commit a24c1c1 on main: signed Cloudinary URLs on authorised pages, parallel RSC queries, peopleFor rewrite, vercel.json regions sin1. Earlier: #25 mobile UX polish, #22 empty home/nav, Neon (#13), Upstash (#14), Cloudinary (#17), Google (#11), profile/shelf stack (#2-#6).",
         "recentProductionPRs": [
             "https://github.com/bagariaraj23/Uphaar/pull/27",
@@ -41,10 +41,10 @@
             "auth": "JWT access cookie uphaar_access (15 min) + refresh cookie uphaar_refresh (30 days, hashed in jwt_refresh_tokens). Bearer accepted for the Flutter client. Google ID token verified server-side",
             "cache": "Two-tier: in-memory Map plus Upstash Redis REST when UPSTASH_REDIS_REST_* or REDIS_REST_* are set. Rate limits use @upstash/ratelimit with memory fallback",
             "media": "Profile and product photos: Cloudinary private assets in folder Uphaar when CLOUDINARY_* are set; otherwise bytes in Postgres. Authorised pages prefer short-lived signed Cloudinary URLs in the HTML; gated /api/.../avatar and /api/items/.../image remain as fallback with brief private redirect caching",
-            "payments": "UPHAAR_PAYMENTS_MODE env toggle (default p2p). p2p: gifter pays receiver UPI via upi:// deep link; organizer/honoree POST /api/contributions/[id]/confirm. razorpay: Orders + Checkout into merchant + verify/webhook. Chip-ins and Shagun. Settle closes envelope only — no Route/KYC payout",
+            "payments": "UPHAAR_PAYMENTS_MODE env toggle (default p2p). p2p: gifter pays receiver UPI via upi:// deep link; organizer/honoree POST /api/contributions/[id]/confirm. razorpay: Orders + Checkout into merchant + verify/webhook. Chip-ins and Shagun. Settle closes envelope only \u2014 no Route/KYC payout",
             "realtime": "None. No WebSocket server",
             "monitoring": "GET /api/health reports database, store (neon|cursor), payments, cache, media. Optional UPHAAR_TIMING=1 logs server step timings",
-            "hostingNote": "Primary published app remains Grok Build (uphaar.apps.grok.bot). Also deployed on Vercel (uphaar-nine.vercel.app) with vercel.json regions [sin1] colocated with Neon aws-ap-southeast-1"
+            "hostingNote": "Primary site https://uphaar.app (www redirects per Vercel). Fallback alias https://uphaar-nine.vercel.app. vercel.json regions [sin1] with Neon aws-ap-southeast-1. Older grok.bot host retired for new builds."
         },
         "mobile": {
             "framework": "Flutter",
@@ -53,7 +53,7 @@
             "navigation": "GoRouter. AppShell bottom bar has 5 tabs: Lists, Create, centre festival button (or Event Planner out of season), People, You. Event, Santa, planner, create and list screens sit outside the shell. Shared links /s/:code redirect to /santa/:code; signed-out visitors go to /login?next=... and return after sign-in (safe next paths only).",
             "network": "Dio with access Bearer, single-flight refresh on 401, secure storage on phones and shared_preferences on web",
             "googleSignIn": "google_sign_in with serverClientId = GOOGLE_CLIENT_ID (web client). Sends only idToken to POST /api/auth/google",
-            "distribution": "Android APK to Firebase App Distribution (project uphaar-3f85b) through .github/workflows/mobile-distribute.yml or mobile/scripts/distribute_android.sh; iOS to TestFlight when Apple secrets exist. Local script defaults API to https://uphaar-nine.vercel.app and groups to uphaar-testers (also self-test). Verified 2026-12-15: release 1.0.0 (2) uploaded locally; inviting nonexistent group alias testers 404s.",
+            "distribution": "Android APK to Firebase App Distribution (uphaar-3f85b) via mobile/scripts/distribute_android.sh or GitHub Actions. Defaults API/WEB to https://uphaar.app and groups to uphaar-testers. Account deletion at /account/delete + DELETE /api/users/me.",
             "androidReleaseSigning": {
                 "gradleEnv": [
                     "ANDROID_KEYSTORE_PATH",
@@ -96,11 +96,11 @@
             },
             "theming": "Four brand looks (Warm Editorial, Minimal Monogram, Festive Marigold, Christmas Cheer), each with a light and a dark palette (UphaarPalette ThemeExtension); the app follows the phone's light/dark setting. Christmas Cheer is the default in December (and 1 Jan) until a look is saved in Theme & Account. It adds a Santa-hat logo and a snow overlay that honours reduced motion.",
             "deepLinks": {
-                "androidManifest": "mobile/android/app/src/main/AndroidManifest.xml: an autoVerify intent filter for https://uphaar.apps.grok.bot with path prefixes /s/ and /santa/, and a custom-scheme filter uphaar://open. flutter_deeplinking_enabled is true.",
-                "ios": "mobile/ios/Runner/Info.plist: FlutterDeepLinkingEnabled and the uphaar URL scheme. Universal links additionally need the Associated Domains entitlement for uphaar.apps.grok.bot and the Apple Team ID (not done).",
+                "androidManifest": "mobile/android/app/src/main/AndroidManifest.xml: an autoVerify intent filter for https://uphaar.app with path prefixes /s/ and /santa/, and a custom-scheme filter uphaar://open. flutter_deeplinking_enabled is true.",
+                "ios": "mobile/ios/Runner/Info.plist: FlutterDeepLinkingEnabled and the uphaar URL scheme. Universal links additionally need the Associated Domains entitlement for uphaar.app and the Apple Team ID (not done).",
                 "website": "/s/[code] is the shareable link. In a phone browser it offers 'Open in the Uphaar app' (an Android intent URL with a browser fallback, or uphaar://open/s/CODE on iOS). With no app installed the page itself is the fallback, so the website always opens.",
                 "verification": "Android only opens https links directly once the site vouches for the app: /.well-known/assetlinks.json is served from ANDROID_APP_SHA256_FINGERPRINTS (comma separated SHA-256 of the signing certificate, never committed) and /.well-known/apple-app-site-association from APPLE_TEAM_ID. Until the env vars are set both return empty valid documents, and the custom scheme and the 'Open in app' button still work. Check with scripts/check-app-links.mjs; print the fingerprint with scripts/android-link-fingerprint.sh. Until verified, Android shows an 'Open with' chooser (observed on an API 35 emulator). On 2026-12-12 the live site returned 404 for both files because the branch was not deployed, and the release keystore ~/uphaar-upload.jks was not on the development machine.",
-                "sharing": "share_plus opens the phone's share sheet (WhatsApp etc.) with a message whose link is on its own line. AppConfig.webBaseUrl (dart-define WEB_BASE_URL, default https://uphaar.apps.grok.bot) builds the link.",
+                "sharing": "share_plus opens the phone's share sheet (WhatsApp etc.) with a message whose link is on its own line. AppConfig.webBaseUrl (dart-define WEB_BASE_URL, default https://uphaar.app) builds the link.",
                 "latentBugFixed": "Event and list screens are keyed by code so a link to a different event replaces the screen already open."
             }
         },
@@ -469,19 +469,19 @@
             "/welcome (complete Google account)"
         ],
         "app": [
-            "/home — signed-in lists; EmptyHome when none",
-            "/people — search friends and opted-in pages",
-            "/me — edit profile and shelf",
-            "/u/[handle] — public page friends see",
-            "/occasions/new — create list (kind/occasion/for query)",
-            "/o/[code] — occasion board",
-            "/santa — Secret Santa home: hero with Start an event and Join with a code, invites, your events",
-            "/santa/new — create an event",
-            "/s/[code] — the shareable event link. Signed out: a preview with Sign in to join (and OG tags for WhatsApp). Signed in: the board for every stage. /santa/[code] redirects here",
-            "/.well-known/assetlinks.json and /.well-known/apple-app-site-association — verified app links (env-driven)"
+            "/home \u2014 signed-in lists; EmptyHome when none",
+            "/people \u2014 search friends and opted-in pages",
+            "/me \u2014 edit profile and shelf",
+            "/u/[handle] \u2014 public page friends see",
+            "/occasions/new \u2014 create list (kind/occasion/for query)",
+            "/o/[code] \u2014 occasion board",
+            "/santa \u2014 Secret Santa home: hero with Start an event and Join with a code, invites, your events",
+            "/santa/new \u2014 create an event",
+            "/s/[code] \u2014 the shareable event link. Signed out: a preview with Sign in to join (and OG tags for WhatsApp). Signed in: the board for every stage. /santa/[code] redirects here",
+            "/.well-known/assetlinks.json and /.well-known/apple-app-site-association \u2014 verified app links (env-driven)"
         ],
         "uxNotes": [
-            "SiteHeader: Yours, People, New, first name → /u/{handle}",
+            "SiteHeader: Yours, People, New, first name \u2192 /u/{handle}",
             "SiteFooter FAQ/Privacy/Terms pinned with flex min-h-screen",
             "NavProgress bar on in-app link clicks",
             "Skeletons via loading.tsx; Find uses useTransition because query changes stay on /people",
@@ -493,28 +493,28 @@
     },
     "backendModules": {
         "coreLibFiles": [
-            "src/lib/auth.ts — getViewer (React cache + short memory), tokens, forgetViewer",
-            "src/lib/security.ts — assertBrowserOrigin, safeHttpUrl, safeNextPath, requireSafeHttpUrl",
-            "src/lib/http-policy.ts — COOP same-origin-allow-popups, published origin allowlist, CORS host rules",
-            "src/lib/http.ts — json/error/fromError/withSession",
-            "src/lib/occasions.ts — create/list/board/claim/settle/markPaid privacy rules",
-            "src/lib/unfurl.ts — pinnedGet, SSRF, product parse, shop fallbacks",
-            "src/lib/people.ts — peopleFor single query",
-            "src/lib/payments.ts — Razorpay order + signature",
-            "src/lib/cloudinary.ts — private upload/sign/destroy",
-            "src/lib/item-image.ts — rememberProductImage, publicImageUrl, visibility",
+            "src/lib/auth.ts \u2014 getViewer (React cache + short memory), tokens, forgetViewer",
+            "src/lib/security.ts \u2014 assertBrowserOrigin, safeHttpUrl, safeNextPath, requireSafeHttpUrl",
+            "src/lib/http-policy.ts \u2014 COOP same-origin-allow-popups, published origin allowlist, CORS host rules",
+            "src/lib/http.ts \u2014 json/error/fromError/withSession",
+            "src/lib/occasions.ts \u2014 create/list/board/claim/settle/markPaid privacy rules",
+            "src/lib/unfurl.ts \u2014 pinnedGet, SSRF, product parse, shop fallbacks",
+            "src/lib/people.ts \u2014 peopleFor single query",
+            "src/lib/payments.ts \u2014 Razorpay order + signature",
+            "src/lib/cloudinary.ts \u2014 private upload/sign/destroy",
+            "src/lib/item-image.ts \u2014 rememberProductImage, publicImageUrl, visibility",
             "src/lib/redis.ts / rate-limit.ts / cache.ts",
-            "src/lib/database-url.ts — Neon URL preference and pooler params",
-            "src/lib/visibility.ts — listed or shared-occasion visibility",
-            "src/lib/money.ts — INR, bands, LIST_KINDS, CELEBRATIONS",
-            "src/lib/google-auth.ts — ID token verification",
-            "src/middleware.ts — security headers, stale access → refresh redirect, CORS",
-            "src/lib/santa-draw.ts — pure draw logic: secure shuffle, one-loop draw, spliceOut, codenames, join codes, India-time dates",
-            "src/lib/santa.ts — events, privacy-aware views, join/leave/invite/draw/remove/cancel/clues/guess/reveal, public preview, santaSees/santaMates",
-            "src/lib/santa-route.ts — shared CSRF + sign-in + rate-limit wrapper for Santa POST routes",
-            "src/lib/santa-copy.ts — labels, countdown, invite message, clue prompts",
-            "src/lib/look.ts — Classic/Christmas look and the pre-paint mode script",
-            "src/lib/app-links.ts — assetlinks.json and apple-app-site-association documents"
+            "src/lib/database-url.ts \u2014 Neon URL preference and pooler params",
+            "src/lib/visibility.ts \u2014 listed or shared-occasion visibility",
+            "src/lib/money.ts \u2014 INR, bands, LIST_KINDS, CELEBRATIONS",
+            "src/lib/google-auth.ts \u2014 ID token verification",
+            "src/middleware.ts \u2014 security headers, stale access \u2192 refresh redirect, CORS",
+            "src/lib/santa-draw.ts \u2014 pure draw logic: secure shuffle, one-loop draw, spliceOut, codenames, join codes, India-time dates",
+            "src/lib/santa.ts \u2014 events, privacy-aware views, join/leave/invite/draw/remove/cancel/clues/guess/reveal, public preview, santaSees/santaMates",
+            "src/lib/santa-route.ts \u2014 shared CSRF + sign-in + rate-limit wrapper for Santa POST routes",
+            "src/lib/santa-copy.ts \u2014 labels, countdown, invite message, clue prompts",
+            "src/lib/look.ts \u2014 Classic/Christmas look and the pre-paint mode script",
+            "src/lib/app-links.ts \u2014 assetlinks.json and apple-app-site-association documents"
         ],
         "notableBehaviors": [
             "CSRF: Origin required for cookie sessions without Bearer; published https://uphaar.apps.grok.bot allowed even when Host is private (proxy)",
@@ -583,7 +583,7 @@
         "screenCount": 10,
         "providerCount": 1,
         "serviceCount": 2,
-        "defaultApiBase": "https://uphaar.apps.grok.bot",
+        "defaultApiBase": "https://uphaar.app",
         "localWeb": "flutter run -d chrome --dart-define=API_BASE_URL=http://127.0.0.1:3847",
         "screens": [
             {
@@ -714,8 +714,8 @@
             "Verified app links need the real signing fingerprint and Apple Team ID, so they are untested outside the custom-scheme path"
         ],
         "endToEnd": [
-            "scripts/santa-smoke.mjs — API privacy rules end to end (signs up 5 accounts; restart a local server between runs to reset the signup limit)",
-            "scripts/web-santa-e2e.mjs — the website in a real browser (needs playwright-core and Chrome): create, stranger preview with OG tags, sign-in keeps the link, join, draw, gift box, clues, guess, reveal, theme controls"
+            "scripts/santa-smoke.mjs \u2014 API privacy rules end to end (signs up 5 accounts; restart a local server between runs to reset the signup limit)",
+            "scripts/web-santa-e2e.mjs \u2014 the website in a real browser (needs playwright-core and Chrome): create, stranger preview with OG tags, sign-in keeps the link, join, draw, gift box, clues, guess, reveal, theme controls"
         ]
     },
     "knownContextFromProductBrief": {
@@ -753,7 +753,7 @@
             "Maps",
             "email delivery",
             "background scheduler",
-            "direct phone→Cloudinary upload",
+            "direct phone\u2192Cloudinary upload",
             "video library",
             "chat"
         ]
@@ -943,7 +943,7 @@
             "Publish the signing fingerprint and Apple Team ID for verified links"
         ],
         "plannedFeatures": [
-            "Shagun MVP on web + app (opt-in, /u envelope, list CTA, settle) — see shagunProductDesign; payout still deferred",
+            "Shagun MVP on web + app (opt-in, /u envelope, list CTA, settle) \u2014 see shagunProductDesign; payout still deferred",
             "Mobile Razorpay Checkout parity (chip-in currently finishes on the website)",
             "Deeper Flutter parity",
             "Secret Santa reminders once a scheduler exists"
@@ -964,11 +964,11 @@
         "Avatar/item upload size checked after formData buffer",
         "Flutter occasion_screen chip-in vs website Checkout parity",
         "AccountGate + middleware refresh interaction on stale access tokens",
-        "Shagun has no bank/UPI payout yet — settle only closes the envelope on Uphaar"
+        "Shagun has no bank/UPI payout yet \u2014 settle only closes the envelope on Uphaar"
     ],
     "productionOps": {
         "hosting": "Cursor / Grok Build Apps (public slug uphaar) plus Vercel project uphaar (sin1)",
-        "liveUrl": "https://uphaar.apps.grok.bot",
+        "liveUrl": "https://uphaar.app",
         "vercelUrl": "https://uphaar-nine.vercel.app",
         "secretsBound": [
             "UPHAAR_DATABASE_URL",
@@ -993,7 +993,7 @@
             "Mobile Razorpay Checkout so chip-in/Shagun finishes in the app",
             "Set ANDROID_APP_SHA256_FINGERPRINTS and APPLE_TEAM_ID; iOS Associated Domains",
             "Optional: earmark Shagun toward a shelf wish",
-            "Later: real payout (Razorpay Route / UPI) — compliance gate",
+            "Later: real payout (Razorpay Route / UPI) \u2014 compliance gate",
             "Secret Santa reminders once a scheduler exists",
             "Expand Flutter shelf/People parity with the website"
         ]
@@ -1008,7 +1008,7 @@
             "Standing SHAGUN occasion linked via users.shagun_occasion_id; excluded from ordinary list",
             "Send Shagun on /u/handle and People profile sheet when enabled",
             "On /o/{code}: Or send Shagun when the receiver has Shagun on",
-            "POST /api/shagun + /api/shagun/settle; Razorpay reuse; chips ₹501 / ₹1101 / ₹2101",
+            "POST /api/shagun + /api/shagun/settle; Razorpay reuse; chips \u20b9501 / \u20b91101 / \u20b92101",
             "Named or anonymous privacy; settle sets acceptsShagun false"
         ],
         "nonGoalsMvp": [

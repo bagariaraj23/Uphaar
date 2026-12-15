@@ -57,11 +57,11 @@ assert.doesNotThrow(() =>
 );
 assert.doesNotThrow(() =>
   assertBrowserOrigin(
-    new Request("https://uphaar.apps.grok.bot/api/auth/google", {
+    new Request("https://uphaar.app/api/auth/google", {
       method: "POST",
       headers: {
-        origin: "https://uphaar.apps.grok.bot",
-        host: "uphaar.apps.grok.bot",
+        origin: "https://uphaar.app",
+        host: "uphaar.app",
         "x-forwarded-host": "internal.proxy",
       },
     }),
@@ -69,11 +69,11 @@ assert.doesNotThrow(() =>
 );
 assert.doesNotThrow(() =>
   assertBrowserOrigin(
-    new Request("https://uphaar.apps.grok.bot/api/auth/google", {
+    new Request("https://uphaar.app/api/auth/google", {
       method: "POST",
       headers: {
-        origin: "https://uphaar.apps.grok.bot",
-        host: "uphaar.apps.grok.bot:443",
+        origin: "https://uphaar.app",
+        host: "uphaar.app:443",
         "x-forwarded-host": "internal.proxy",
       },
     }),
@@ -81,11 +81,11 @@ assert.doesNotThrow(() =>
 );
 assert.throws(() =>
   assertBrowserOrigin(
-    new Request("https://uphaar.apps.grok.bot/api/auth/google", {
+    new Request("https://uphaar.app/api/auth/google", {
       method: "POST",
       headers: {
         origin: "https://evil.example",
-        host: "uphaar.apps.grok.bot",
+        host: "uphaar.app",
         "x-forwarded-host": "evil.example",
       },
     }),
@@ -96,9 +96,9 @@ assert.doesNotThrow(() =>
     new Request("http://10.0.0.8:3000/api/auth/google", {
       method: "POST",
       headers: {
-        origin: "https://uphaar.apps.grok.bot",
+        origin: "https://uphaar.app",
         host: "10.0.0.8:3000",
-        "x-forwarded-host": "uphaar.apps.grok.bot:443",
+        "x-forwarded-host": "uphaar.app:443",
       },
     }),
   ),

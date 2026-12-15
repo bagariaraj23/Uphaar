@@ -27,8 +27,8 @@ class AppShell extends StatelessWidget {
 
   static const _paths = ['/', '/new', '/santa', '/people', '/me'];
 
-  /// The centre goes to the festival's hub in season, and to the Event Planner the rest of the year.
-  static String centrePath(bool inSeason) => inSeason ? '/santa' : '/events';
+  /// Centre hub: festival (e.g. Santa) only while the festive look is on; otherwise Event Planner.
+  static String centrePath(bool festive) => festive ? '/santa' : '/events';
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +41,7 @@ class AppShell extends StatelessWidget {
         index: index,
         label: festival.centreLabel,
         disc: CentreDisc(
-          festival: festival.active,
+          festival: festival.centreFestival,
           plannerEmoji: festival.registry.planner.emoji,
           size: 58,
           selected: index == 2,
@@ -53,9 +53,8 @@ class AppShell extends StatelessWidget {
             return;
           }
           if (next == 2) {
-            context.go(
-              centrePath(context.read<FestivalProvider>().active != null),
-            );
+            final hub = context.read<FestivalProvider>();
+            context.go(centrePath(hub.festive));
             return;
           }
           context.go(_paths[next]);

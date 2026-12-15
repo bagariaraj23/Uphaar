@@ -7,7 +7,7 @@ flutter pub get
 flutter run -d chrome --dart-define=API_BASE_URL=http://127.0.0.1:3847
 ```
 
-A release build uses `https://uphaar-nine.vercel.app` when you pass that as `API_BASE_URL` (the app binary default is still the older grok.bot host until you override it). Create an account on the sign-in screen. It is the same account as the website.
+A release build defaults to `https://uphaar.app` (override with `API_BASE_URL` / `WEB_BASE_URL`). Create an account on the sign-in screen. It is the same account as the website.
 
 ## Local Android → Firebase (no Actions)
 
@@ -20,7 +20,7 @@ firebase login   # or: export GOOGLE_APPLICATION_CREDENTIALS=/path/to/firebase-s
 
 cd mobile
 # optional overrides; defaults already point at Vercel + the committed Firebase app id
-export MOBILE_API_BASE_URL=https://uphaar-nine.vercel.app
+export MOBILE_API_BASE_URL=https://uphaar.app
 export FIREBASE_RELEASE_NOTES="Uphaar local build $(date +%Y-%m-%d)"
 # export ANDROID_KEYSTORE_PATH=~/uphaar-upload.jks   # default
 # export ANDROID_KEY_ALIAS=uphaar                    # default
@@ -42,8 +42,8 @@ read -s -p "key pass: " ANDROID_KEY_PASSWORD; echo
 export ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_PASSWORD
 flutter pub get
 flutter build apk --release \
-  --dart-define=API_BASE_URL=https://uphaar-nine.vercel.app \
-  --dart-define=WEB_BASE_URL=https://uphaar-nine.vercel.app \
+  --dart-define=API_BASE_URL=https://uphaar.app \
+  --dart-define=WEB_BASE_URL=https://uphaar.app \
   --dart-define=GOOGLE_CLIENT_ID=655862847264-t4uv4e2fi8pmlcm1ev4isodhjtrst7ji.apps.googleusercontent.com
 # APK: build/app/outputs/flutter-apk/app-release.apk
 ```
@@ -78,7 +78,7 @@ base64 -i uphaar-upload.jks | pbcopy
 | `ANDROID_KEY_ALIAS` | `uphaar`, or the alias you chose |
 | `ANDROID_KEY_PASSWORD` | Key password |
 | `GOOGLE_CLIENT_ID` | The web OAuth client id from Firebase/Google Cloud, used by the app to request an ID token |
-| `MOBILE_API_BASE_URL` | Optional. Defaults to `https://uphaar-nine.vercel.app` |
+| `MOBILE_API_BASE_URL` | Optional. Defaults to `https://uphaar.app` |
 
 6. For Google sign-in on a signed release, add that keystore’s SHA-1 in the Firebase Android app settings (and the matching OAuth client in Google Cloud). The app's `GOOGLE_CLIENT_ID` must be accepted by the production API: set it to the same web client ID as the API's `GOOGLE_CLIENT_ID`, or add it to the API's comma-separated `GOOGLE_ADDITIONAL_CLIENT_IDS`. If these differ, Google can return a token that the API rejects.
 

@@ -48,7 +48,7 @@ void main() {
         final off = make(DateTime(2026, 6, 15));
         expect(off.active, isNull);
         expect(off.centreLabel, _registry().planner.tab);
-        expect(AppShell.centrePath(off.active != null), '/events');
+        expect(AppShell.centrePath(off.festive), '/events');
         expect(AppShell.centrePath(true), '/santa');
       },
     );
@@ -67,12 +67,17 @@ void main() {
       },
     );
 
-    test('turning the festival look off removes the palette only', () async {
+    test('turning the festival look off returns the Event Planner centre', () async {
       final p = make(DateTime(2026, 12, 12));
       expect(p.palette(Brightness.light), isNotNull);
+      expect(p.centreLabel, isNot(_registry().planner.tab));
+      expect(AppShell.centrePath(p.festive), '/santa');
       await p.setUseFestivalLook(false);
       expect(p.palette(Brightness.light), isNull);
       expect(p.active?.id, 'christmas');
+      expect(p.centreFestival, isNull);
+      expect(p.centreLabel, _registry().planner.tab);
+      expect(AppShell.centrePath(p.festive), '/events');
     });
   });
 

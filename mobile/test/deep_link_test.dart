@@ -87,11 +87,11 @@ void main() {
       expect(extractSantaCode('k7m2qx'), 'K7M2QX');
       expect(extractSantaCode(' K7M-2QX '), 'K7M2QX');
       expect(
-        extractSantaCode('https://uphaar.apps.grok.bot/s/K7M2QX'),
+        extractSantaCode('https://uphaar.app/s/K7M2QX'),
         'K7M2QX',
       );
       expect(
-        extractSantaCode('https://uphaar.apps.grok.bot/santa/k7m2qx?x=1'),
+        extractSantaCode('https://uphaar.app/santa/k7m2qx?x=1'),
         'K7M2QX',
       );
       expect(extractSantaCode('uphaar://open/s/K7M2QX'), 'K7M2QX');
@@ -102,11 +102,11 @@ void main() {
       final text = santaInviteMessage(
         'Office Santa',
         'K7M2QX',
-        'https://uphaar.apps.grok.bot/',
+        'https://uphaar.app/',
       );
       expect(
         text.split('\n'),
-        contains('https://uphaar.apps.grok.bot/s/K7M2QX'),
+        contains('https://uphaar.app/s/K7M2QX'),
       );
       expect(text, contains('K7M2QX'));
       expect(text, contains('Office Santa'));
@@ -269,20 +269,20 @@ void main() {
   });
 
   group('platform setup', () {
-    test('Android opens uphaar.apps.grok.bot/s and /santa links, and the uphaar:// address', () {
+    test('Android opens uphaar.app/s and /santa links, and the uphaar:// address', () {
       final xml = File('android/app/src/main/AndroidManifest.xml')
           .readAsStringSync();
       expect(xml, contains('android:autoVerify="true"'));
       expect(
         xml,
         contains(
-          'android:scheme="https" android:host="uphaar.apps.grok.bot" android:pathPrefix="/s/"',
+          'android:scheme="https" android:host="uphaar.app" android:pathPrefix="/s/"',
         ),
       );
       expect(
         xml,
         contains(
-          'android:scheme="https" android:host="uphaar.apps.grok.bot" android:pathPrefix="/santa/"',
+          'android:scheme="https" android:host="uphaar.app" android:pathPrefix="/santa/"',
         ),
       );
       expect(xml, contains('android:scheme="uphaar" android:host="open"'));

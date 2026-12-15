@@ -22,20 +22,20 @@ const ics = buildIcs({
   venue: "Terrace, 12 MG Road, Pune",
   startsAt: new Date("2026-12-24T14:00:00Z"),
   endsAt: null,
-  url: "https://uphaar.apps.grok.bot/e/K7M2QX",
+  url: "https://uphaar.app/e/K7M2QX",
   now: new Date("2026-12-12T00:00:00Z"),
 });
 const lines = ics.split("\r\n");
 assert.equal(lines[0], "BEGIN:VCALENDAR");
 assert.equal(lines[lines.length - 2], "END:VCALENDAR");
 assert.equal(lines[lines.length - 1], "", "ends with a line break");
-assert.ok(ics.includes("UID:K7M2QX@uphaar.apps.grok.bot"));
+assert.ok(ics.includes("UID:K7M2QX@uphaar.app"));
 assert.ok(ics.includes("DTSTART:20261224T140000Z"));
 assert.ok(ics.includes("DTEND:20261224T160000Z"), "no end time means two hours");
 assert.ok(ics.includes("SUMMARY:Asha's 30th\\, finally"));
 assert.ok(ics.includes("LOCATION:Terrace\\, 12 MG Road\\, Pune"));
 assert.ok(ics.includes("Bring snacks\; wear something loud."));
-assert.ok(ics.includes("https://uphaar.apps.grok.bot/e/K7M2QX"));
+assert.ok(ics.includes("https://uphaar.app/e/K7M2QX"));
 assert.ok(!ics.includes("\n\n"), "no blank lines");
 
 // Nothing a guest types can start a new calendar line.
