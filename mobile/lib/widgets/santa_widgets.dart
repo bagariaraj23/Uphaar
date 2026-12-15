@@ -233,7 +233,9 @@ class _GiftBoxRevealState extends State<GiftBoxReveal>
           child: SizedBox(
             height: 210,
             child: Stack(
-              clipBehavior: Clip.none,
+              // Keep confetti inside the gift box so white pieces do not streak
+              // across the rows below.
+              clipBehavior: Clip.hardEdge,
               alignment: Alignment.center,
               children: [
                 AnimatedBuilder(
@@ -266,17 +268,7 @@ class _GiftBoxRevealState extends State<GiftBoxReveal>
                   },
                 ),
                 if (_opening && !MediaQuery.disableAnimationsOf(context))
-                  Positioned.fill(
-                    child: OverflowBox(
-                      maxWidth: 600,
-                      maxHeight: 600,
-                      child: const SizedBox(
-                        width: 400,
-                        height: 400,
-                        child: ConfettiBurst(),
-                      ),
-                    ),
-                  ),
+                  const Positioned.fill(child: ConfettiBurst()),
               ],
             ),
           ),

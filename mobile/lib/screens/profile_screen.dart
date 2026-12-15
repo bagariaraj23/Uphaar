@@ -9,6 +9,8 @@ import '../providers/auth_provider.dart';
 import '../providers/festival_provider.dart';
 import '../services/api_service.dart';
 import '../theme/uphaar_theme.dart';
+import '../widgets/delete_account_dialog.dart';
+import '../widgets/logout_dialog.dart';
 import '../widgets/uphaar_components.dart';
 
 const _months = [
@@ -327,7 +329,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         actions: [
           IconButton(
             tooltip: 'Sign out',
-            onPressed: () => auth.logout(),
+            onPressed: () => showLogoutDialog(context),
             icon: const Icon(Icons.logout_rounded),
           ),
           const SizedBox(width: 4),
@@ -948,12 +950,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         const SizedBox(height: 16),
         OutlinedButton.icon(
-          onPressed: () async {
-            await auth.logout();
-            if (context.mounted) context.go('/');
-          },
+          onPressed: () => showLogoutDialog(context),
           icon: Icon(Icons.logout_rounded, color: p.primary),
           label: Text('Sign out', style: TextStyle(color: p.primary)),
+        ),
+        const SizedBox(height: 12),
+        TextButton.icon(
+          onPressed: () => showDeleteAccountDialog(context),
+          icon: Icon(Icons.delete_outline_rounded, color: Theme.of(context).colorScheme.error),
+          label: Text(
+            'Delete account',
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
         ),
       ],
     );
@@ -1124,10 +1132,11 @@ class _SegmentedTabs extends StatelessWidget {
                   child: Text(
                     labels[i],
                     textAlign: TextAlign.center,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 12,
+                      height: 1.15,
                       fontWeight: selected == i
                           ? FontWeight.w700
                           : FontWeight.w500,

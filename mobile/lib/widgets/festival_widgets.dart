@@ -91,7 +91,7 @@ class _TapBurstState extends State<TapBurst>
           behavior: HitTestBehavior.translucent,
           onTapUp: (d) => _pop(d.localPosition),
           child: Stack(
-            clipBehavior: Clip.none,
+            clipBehavior: Clip.hardEdge,
             children: [
               widget.child,
               Positioned.fill(
@@ -149,10 +149,12 @@ class _BurstPainter extends CustomPainter {
         q.origin.dy + q.dy * eased - 6,
       );
       canvas.rotate(q.spin * eased);
+      // Fade with modulate so we never leave a solid white rect behind the glyph.
       canvas.saveLayer(
         Rect.fromLTWH(-20, -20, 60, 60),
         Paint()
-          ..color = Colors.white.withValues(alpha: (1 - t).clamp(0.0, 1.0)),
+          ..color = Color.fromRGBO(255, 255, 255, (1 - t).clamp(0.0, 1.0))
+          ..blendMode = BlendMode.modulate,
       );
       tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
       canvas.restore();

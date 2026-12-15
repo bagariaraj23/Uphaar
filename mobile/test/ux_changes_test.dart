@@ -190,6 +190,56 @@ void main() {
       expect(tokens.cached, isNull, reason: 'the saved profile is erased');
     });
 
+    test('logoutAll posts logoutAll with the refresh token', () async {
+      SharedPreferences.setMockInitialValues({});
+      final tokens = _Tokens(access: 'a', cached: _asha);
+      final api = ApiService(tokens);
+      Map<String, dynamic>? body;
+      api.dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (o, h) {
+            body = Map<String, dynamic>.from(o.data as Map);
+            h.resolve(Response(requestOptions: o, data: {'ok': true}));
+          },
+        ),
+      );
+      final auth = AuthProvider(api)..user = {'displayName': 'Asha'};
+
+      await auth.logout(logoutAll: true);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      expect(auth.signedIn, isFalse);
+      expect(body?['refreshToken'], 'refresh');
+      expect(body?['logoutAll'], isTrue);
+    });
+
+    test('deleteAccount clears local session after DELETE /api/users/me', () async {
+      SharedPreferences.setMockInitialValues({});
+      final tokens = _Tokens(access: 'a', cached: _asha);
+      final api = ApiService(tokens);
+      var deleted = false;
+      api.dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (o, h) {
+            if (o.method == 'DELETE' && o.path == '/api/users/me') {
+              deleted = true;
+              h.resolve(Response(requestOptions: o, data: {'ok': true}));
+              return;
+            }
+            h.reject(DioException(requestOptions: o));
+          },
+        ),
+      );
+      final auth = AuthProvider(api)..user = {'displayName': 'Asha'};
+
+      await auth.deleteAccount();
+
+      expect(deleted, isTrue);
+      expect(auth.signedIn, isFalse);
+      expect(tokens.cleared, isTrue);
+      expect(tokens.cached, isNull);
+    });
+
     test(
       'a signed-in profile is saved to secure storage, not plain preferences',
       () async {
@@ -469,15 +519,40 @@ void main() {
       expect(find.text('Copy page link'), findsOneWidget);
     });
 
-    testWidgets('tapping it signs out immediately, with no dialog', (
+    testWidgets('tapping sign out opens a confirmation dialog', (
       tester,
     ) async {
       final (auth, _) = await open(tester);
       await tester.tap(find.byTooltip('Sign out'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-      expect(find.byType(AlertDialog), findsNothing);
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text('This device only'), findsOneWidget);
+      expect(find.text('All devices'), findsOneWidget);
+      expect(auth.signedIn, isTrue);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
+      await tester.pumpAndSettle();
       expect(auth.signedIn, isFalse);
+    });
+
+    testWidgets('Theme & Account has a delete account action', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await open(tester);
+      await tester.tap(find.text('Theme & Account'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Delete account'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete account'));
+      await tester.pumpAndSettle();
+      expect(find.text('Type DELETE to confirm'), findsOneWidget);
     });
 
     testWidgets('Fetch button is as tall as the shop link field', (

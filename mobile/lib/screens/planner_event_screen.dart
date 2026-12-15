@@ -217,20 +217,19 @@ class _PlannerEventScreenState extends State<PlannerEventScreen> {
     final full = spotsLeft == 0 && mine?['status'] != 'GOING';
 
     return [
-      Container(
-        decoration: BoxDecoration(
+      ClipRRect(
+        borderRadius: BorderRadius.circular(26),
+        child: Container(
           color: kind.heroBg,
-          borderRadius: BorderRadius.circular(26),
-        ),
-        padding: const EdgeInsets.all(24),
-        child: TapBurst(
-          particles: [kind.emoji, '✨', '🎉', '🎈'],
-          captions: [kind.tagline, ...planner.tapCaptions],
-          captionColor: kind.heroFg.withValues(alpha: 0.8),
-          child: Column(
-            key: const ValueKey('event-hero'),
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+          padding: const EdgeInsets.all(24),
+          child: TapBurst(
+            particles: [kind.emoji, '✨', '🎉', '🎈'],
+            captions: [kind.tagline, ...planner.tapCaptions],
+            captionColor: kind.heroFg.withValues(alpha: 0.8),
+            child: Column(
+              key: const ValueKey('event-hero'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
               Text(
                 '${kind.emoji}  ${kind.label.toUpperCase()}',
                 style: TextStyle(
@@ -303,6 +302,7 @@ class _PlannerEventScreenState extends State<PlannerEventScreen> {
                 ],
               ),
             ],
+            ),
           ),
         ),
       ),

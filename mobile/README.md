@@ -78,7 +78,7 @@ base64 -i uphaar-upload.jks | pbcopy
 | `ANDROID_KEY_ALIAS` | `uphaar`, or the alias you chose |
 | `ANDROID_KEY_PASSWORD` | Key password |
 | `GOOGLE_CLIENT_ID` | The web OAuth client id from Firebase/Google Cloud, used by the app to request an ID token |
-| `MOBILE_API_BASE_URL` | Optional. Defaults to `https://uphaar.app` |
+| `MOBILE_API_BASE_URL` | Optional. Prefer `https://www.uphaar.app` (workflow default) |
 
 6. For Google sign-in on a signed release, add that keystore’s SHA-1 in the Firebase Android app settings (and the matching OAuth client in Google Cloud). The app's `GOOGLE_CLIENT_ID` must be accepted by the production API: set it to the same web client ID as the API's `GOOGLE_CLIENT_ID`, or add it to the API's comma-separated `GOOGLE_ADDITIONAL_CLIENT_IDS`. If these differ, Google can return a token that the API rejects.
 

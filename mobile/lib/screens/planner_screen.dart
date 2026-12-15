@@ -99,60 +99,60 @@ class _PlannerScreenState extends State<PlannerScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(22, 8, 22, 32),
           children: [
-            Container(
-              decoration: BoxDecoration(
+            ClipRRect(
+              borderRadius: BorderRadius.circular(26),
+              child: Container(
                 color: p.deep,
-                borderRadius: BorderRadius.circular(26),
-              ),
-              padding: const EdgeInsets.all(24),
-              child: TapBurst(
-                particles: const ['🎉', '🎈', '✨', '🎊'],
-                captions: planner.tapCaptions,
-                captionColor: p.onDeep.withValues(alpha: 0.8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      planner.hubTitle,
-                      style: Theme.of(context).textTheme.headlineMedium
-                          ?.copyWith(color: p.onDeep, fontSize: 25),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      planner.hubSubtitle,
-                      style: TextStyle(
-                        color: p.onDeep.withValues(alpha: 0.86),
-                        height: 1.5,
+                padding: const EdgeInsets.all(24),
+                child: TapBurst(
+                  particles: const ['🎉', '🎈', '✨', '🎊'],
+                  captions: planner.tapCaptions,
+                  captionColor: p.onDeep.withValues(alpha: 0.8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        planner.hubTitle,
+                        style: Theme.of(context).textTheme.headlineMedium
+                            ?.copyWith(color: p.onDeep, fontSize: 25),
                       ),
-                    ),
-                    const SizedBox(height: 22),
-                    FilledButton.icon(
-                      key: const ValueKey('plan-event'),
-                      onPressed: () async {
-                        await context.push('/events/new');
-                        if (mounted) _load();
-                      },
-                      style: FilledButton.styleFrom(
-                        backgroundColor: p.deepAccent,
-                        foregroundColor: p.deep,
-                      ),
-                      icon: const Icon(Icons.add_rounded),
-                      label: Text(planner.start),
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: _openWithCode,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: p.onDeep,
-                        backgroundColor: Colors.transparent,
-                        side: BorderSide(
-                          color: p.onDeep.withValues(alpha: 0.5),
+                      const SizedBox(height: 8),
+                      Text(
+                        planner.hubSubtitle,
+                        style: TextStyle(
+                          color: p.onDeep.withValues(alpha: 0.86),
+                          height: 1.5,
                         ),
                       ),
-                      icon: const Icon(Icons.link_rounded),
-                      label: const Text('Open an invite'),
-                    ),
-                  ],
+                      const SizedBox(height: 22),
+                      FilledButton.icon(
+                        key: const ValueKey('plan-event'),
+                        onPressed: () async {
+                          await context.push('/events/new');
+                          if (mounted) _load();
+                        },
+                        style: FilledButton.styleFrom(
+                          backgroundColor: p.deepAccent,
+                          foregroundColor: p.deep,
+                        ),
+                        icon: const Icon(Icons.add_rounded),
+                        label: Text(planner.start),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: _openWithCode,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: p.onDeep,
+                          backgroundColor: Colors.transparent,
+                          side: BorderSide(
+                            color: p.onDeep.withValues(alpha: 0.5),
+                          ),
+                        ),
+                        icon: const Icon(Icons.link_rounded),
+                        label: const Text('Open an invite'),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -364,36 +364,38 @@ class _OpenSheetState extends State<_OpenSheet> {
         24,
         32 + MediaQuery.of(context).viewInsets.bottom,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Open an invite',
-            style: Theme.of(context).textTheme.headlineMedium,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Paste the link you were sent, or type the code.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 18),
-          TextField(
-            controller: _text,
-            autofocus: true,
-            decoration: const InputDecoration(labelText: 'Code or link'),
-            onSubmitted: (_) => _go(),
-          ),
-          if (_error.isNotEmpty) ...[
-            const SizedBox(height: 12),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Text(
-              _error,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              'Open an invite',
+              style: Theme.of(context).textTheme.headlineMedium,
             ),
+            const SizedBox(height: 6),
+            Text(
+              'Paste the link you were sent, or type the code.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 18),
+            TextField(
+              controller: _text,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: 'Code or link'),
+              onSubmitted: (_) => _go(),
+            ),
+            if (_error.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                _error,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+            const SizedBox(height: 22),
+            FilledButton(onPressed: _go, child: const Text('Open')),
           ],
-          const SizedBox(height: 22),
-          FilledButton(onPressed: _go, child: const Text('Open')),
-        ],
+        ),
       ),
     );
   }

@@ -824,6 +824,7 @@ class _OccasionScreenState extends State<OccasionScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Close this list?'),
         content: Column(
           mainAxisSize: MainAxisSize.min,

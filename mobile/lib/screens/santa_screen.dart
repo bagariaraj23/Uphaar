@@ -449,45 +449,47 @@ class _JoinSheetState extends State<_JoinSheet> {
         24,
         32 + MediaQuery.of(context).viewInsets.bottom,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Join a ${widget.event}',
-            style: Theme.of(context).textTheme.headlineMedium,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Enter the 6-letter code, or paste the link you were sent.',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 18),
-          TextField(
-            controller: _code,
-            autofocus: true,
-            textCapitalization: TextCapitalization.characters,
-            style: const TextStyle(
-              fontSize: 22,
-              letterSpacing: 4,
-              fontWeight: FontWeight.w700,
-            ),
-            decoration: const InputDecoration(labelText: 'Code or link'),
-            onSubmitted: (_) => _join(),
-          ),
-          if (_error.isNotEmpty) ...[
-            const SizedBox(height: 14),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Text(
-              _error,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              'Join a ${widget.event}',
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Enter the 6-letter code, or paste the link you were sent.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 18),
+            TextField(
+              controller: _code,
+              autofocus: true,
+              textCapitalization: TextCapitalization.characters,
+              style: const TextStyle(
+                fontSize: 22,
+                letterSpacing: 4,
+                fontWeight: FontWeight.w700,
+              ),
+              decoration: const InputDecoration(labelText: 'Code or link'),
+              onSubmitted: (_) => _join(),
+            ),
+            if (_error.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Text(
+                _error,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: _busy ? null : _join,
+              child: Text(_busy ? 'Joining…' : 'Join'),
             ),
           ],
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: _busy ? null : _join,
-            child: Text(_busy ? 'Joining…' : 'Join'),
-          ),
-        ],
+        ),
       ),
     );
   }
