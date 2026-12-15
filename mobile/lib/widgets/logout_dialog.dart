@@ -18,6 +18,7 @@ Future<void> showLogoutDialog(
         builder: (context, setState) {
           final scheme = Theme.of(context).colorScheme;
           return AlertDialog(
+            scrollable: true,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
             ),

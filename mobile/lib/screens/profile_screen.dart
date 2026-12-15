@@ -1132,10 +1132,11 @@ class _SegmentedTabs extends StatelessWidget {
                   child: Text(
                     labels[i],
                     textAlign: TextAlign.center,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 12,
+                      height: 1.15,
                       fontWeight: selected == i
                           ? FontWeight.w700
                           : FontWeight.w500,
